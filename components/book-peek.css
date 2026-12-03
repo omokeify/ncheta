@@ -1,0 +1,15 @@
+/* A closed book that opens into a tilted photo spread (see BookPeek.tsx) */
+.peek { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.peek-shut { width: 100%; display: flex; align-items: center; justify-content: center; transition: opacity .35s ease, transform .45s ease; }
+.peek-open { position: absolute; left: 50%; top: 50%; width: min(320px, 92%); aspect-ratio: 100 / 62; display: flex; border-radius: 4px; overflow: hidden;
+  filter: drop-shadow(0 18px 18px rgba(36,56,56,.22)); pointer-events: none; opacity: 0; transform: translate(-50%, -50%) scale(.82); transition: opacity .35s ease, transform .45s ease; }
+.peek-page { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 4px; background: #FFF; box-shadow: inset -12px 0 14px -12px rgba(0,0,0,.35); }
+.peek-page + .peek-page { box-shadow: inset 12px 0 14px -12px rgba(0,0,0,.35); }
+.peek-page > div { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.peek .peek-page img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.peek:hover .peek-shut, .peek[aria-pressed="true"] .peek-shut { opacity: 0; transform: scale(.88); }
+.peek:hover .peek-open, .peek[aria-pressed="true"] .peek-open { opacity: 1; transform: translate(-50%, -50%) rotate(-14deg) skewX(4deg); }
+@media (prefers-reduced-motion: reduce) {
+  .peek-shut, .peek-open { transition: none; }
+}

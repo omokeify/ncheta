@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BookPeek } from "@/components/BookPeek";
 import { DemoQR } from "@/components/DemoQR";
 import { SourceCapture } from "@/components/SourceCapture";
 import { Carousel } from "./Carousel";
@@ -91,7 +92,7 @@ export default function HomeV3() {
               <article key={s.title} className="card3">
                 <div className="card3-head"><h2>{s.title}</h2>{s.isNew ? <span>new</span> : null}</div>
                 <div className="stage">
-                  {s.cover ? <Standing name={s.cover} /> : (
+                  {s.cover ? <BookPeek name={s.cover} label={s.title}><Standing name={s.cover} /></BookPeek> : (
                     <Spread className="tilted" left={[["designer-couple", "50% 30%"], ["wedding-hands"]]} right={[["wedding-yoruba", "50% 55%"]]} />
                   )}
                 </div>
@@ -175,7 +176,7 @@ export default function HomeV3() {
           <div className="centred"><h2 className="title">a cover for every story</h2><p className="sub">pick one and make it yours</p></div>
           <Carousel label="Covers">
             {([["lagos", "#FFE9A8"], ["graduation", "#D9DDD6"], ["birthday", "#BFE6D2"], ["owambe", "#E3DDFF"], ["naming", "#FFD3BC"], ["december", "#E5FDCB"]] as const).map(([name, bg]) => (
-              <div key={name} className="frame" style={{ background: bg }}><Cover name={name} /></div>
+              <div key={name} className="frame" style={{ background: bg }}><BookPeek name={name} label={`${name} cover`}><Cover name={name} /></BookPeek></div>
             ))}
           </Carousel>
         </section>

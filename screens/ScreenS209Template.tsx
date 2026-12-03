@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AppScreen } from "@/components/AppScreen";
+import { BookPeek } from "@/components/BookPeek";
 
 // Design: S2-09 Choose a template
 export default function ScreenS209Template() {
@@ -51,7 +52,8 @@ export default function ScreenS209Template() {
       </div>
       <div className="ag2" style={{"padding": "16px", "display": "grid", "gap": "16px 12px"} as CSSProperties}>
         <div style={{"display": "flex", "flexDirection": "column", "gap": "8px"} as CSSProperties}>
-          <div className="sel" style={{"aspectRatio": "3/4", "borderRadius": "12px", "background": "#FF7833", "padding": "12px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "justifyContent": "space-between", "position": "relative"} as CSSProperties}>
+          <BookPeek name="wedding" label="Wedding classic">
+          <div className="sel" style={{"width": "100%", "aspectRatio": "3/4", "borderRadius": "12px", "background": "#FF7833", "padding": "12px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "justifyContent": "space-between", "position": "relative"} as CSSProperties}>
             <p className="mono" style={{"margin": "0"} as CSSProperties}>
               Wedding
             </p>
@@ -65,12 +67,14 @@ export default function ScreenS209Template() {
               </svg>
             </span>
           </div>
+          </BookPeek>
           <p style={{"margin": "0", "fontSize": "14px", "fontWeight": "700"} as CSSProperties}>
             Wedding classic
           </p>
         </div>
         <div style={{"display": "flex", "flexDirection": "column", "gap": "8px"} as CSSProperties}>
-          <div style={{"aspectRatio": "3/4", "borderRadius": "12px", "background": "#B2A1FF", "padding": "12px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "justifyContent": "space-between", "position": "relative"} as CSSProperties}>
+          <BookPeek name="naming" label="Naming classic">
+          <div style={{"width": "100%", "aspectRatio": "3/4", "borderRadius": "12px", "background": "#B2A1FF", "padding": "12px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "justifyContent": "space-between", "position": "relative"} as CSSProperties}>
             <p className="mono" style={{"margin": "0"} as CSSProperties}>
               Naming
             </p>
@@ -79,12 +83,14 @@ export default function ScreenS209Template() {
               Welcome, baby
             </p>
           </div>
+          </BookPeek>
           <p style={{"margin": "0", "fontSize": "14px", "fontWeight": "700"} as CSSProperties}>
             Naming classic
           </p>
         </div>
         <div style={{"display": "flex", "flexDirection": "column", "gap": "8px"} as CSSProperties}>
-          <div style={{"aspectRatio": "3/4", "borderRadius": "12px", "background": "#B2FA63", "padding": "12px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "justifyContent": "space-between", "position": "relative"} as CSSProperties}>
+          <BookPeek name="graduation" label="Graduation classic">
+          <div style={{"width": "100%", "aspectRatio": "3/4", "borderRadius": "12px", "background": "#B2FA63", "padding": "12px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "justifyContent": "space-between", "position": "relative"} as CSSProperties}>
             <p className="mono" style={{"margin": "0"} as CSSProperties}>
               Graduation
             </p>
@@ -93,12 +99,14 @@ export default function ScreenS209Template() {
               Class of 2026
             </p>
           </div>
+          </BookPeek>
           <p style={{"margin": "0", "fontSize": "14px", "fontWeight": "700"} as CSSProperties}>
             Graduation classic
           </p>
         </div>
         <div style={{"display": "flex", "flexDirection": "column", "gap": "8px"} as CSSProperties}>
-          <div style={{"aspectRatio": "3/4", "borderRadius": "12px", "background": "#243838", "padding": "12px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "justifyContent": "space-between", "position": "relative", "color": "#B2FA63"} as CSSProperties}>
+          <BookPeek name="birthday" label="Birthday classic">
+          <div style={{"width": "100%", "aspectRatio": "3/4", "borderRadius": "12px", "background": "#243838", "padding": "12px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "justifyContent": "space-between", "position": "relative", "color": "#B2FA63"} as CSSProperties}>
             <p className="mono" style={{"margin": "0"} as CSSProperties}>
               Birthday
             </p>
@@ -107,6 +115,7 @@ export default function ScreenS209Template() {
               Mama at 70
             </p>
           </div>
+          </BookPeek>
           <p style={{"margin": "0", "fontSize": "14px", "fontWeight": "700"} as CSSProperties}>
             Birthday classic
           </p>
