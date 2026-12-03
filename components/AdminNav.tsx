@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { Logo } from "./Logo";
+
+const ITEMS = [
+  ["Dashboard", "/admin", "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"],
+  ["Orders", "/admin/orders", "M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
+  ["Pricing", "/admin/pricing", "M3 12l9-9h9v9l-9 9z"],
+  ["Delivery zones", "/admin/zones", "M9 4l6 2 6-2v16l-6 2-6-2-6 2V6zM9 4v16M15 6v16"],
+  ["Templates", "/admin/templates", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"],
+  ["Waitlist & customers", "/admin/customers", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"],
+  ["Staff & roles", "/admin/staff", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"],
+];
+
+function Icon({ d, size = 20 }: { d: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+export function AdminNav({ active }: { active: string }) {
+  return (
+    <nav className="side" aria-label="Admin">
+      <div style={{ padding: "0 8px 20px" }}>
+        <Logo tone="lime" style={{ width: "112px" }} />
+        <p className="mono" style={{ margin: "8px 0 0", color: "#C3CCC6" }}>Team console</p>
+      </div>
+      {ITEMS.map(([label, href, d]) => (
+        <Link key={href} href={href} className={active === label ? "si on" : "si"} aria-current={active === label ? "page" : undefined}>
+          <Icon d={d} />{label}
+        </Link>
+      ))}
+      <div style={{ marginTop: "auto", padding: 12, borderTop: "1px solid #3A5050" }}>
+        <p style={{ margin: 0, fontWeight: 700 }}>Ifeoma N.</p>
+        <p className="mono" style={{ margin: "2px 0 0", color: "#C3CCC6" }}>Owner</p>
+        <Link href="/admin/login" className="si" style={{ padding: 0, marginTop: 8 }}>
+          <Icon size={18} d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />Log out
+        </Link>
+      </div>
+    </nav>
+  );
+}
