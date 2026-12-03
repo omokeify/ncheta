@@ -203,3 +203,7 @@ a[aria-label="Ncheta home"] { text-decoration: none; }
 .faqs details[open] summary::after { content: "\2212"; }
 .faqs p { margin: 0; padding: 0 0 22px; font-size: 16px; line-height: 24px; color: #3D4A4A; }
 @media (min-width: 768px) { .faqs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .faqs summary { font-size: 20px; } }
+
+/* Phone product tabs swipe sideways; no scrollbar line across the pills */
+.s-homemobile [role="tablist"] { scrollbar-width: none; }
+.s-homemobile [role="tablist"]::-webkit-scrollbar { display: none; }
