@@ -40,7 +40,7 @@ export default function ScreenS211SizeCover() {
               Small square
             </p>
             <p className="mono" style={{"margin": "2px 0 0", "color": "#5B6767"} as CSSProperties}>
-              20 × 20 cm · from ₦[price]
+              20 × 20 cm
             </p>
           </div>
           <span style={{"width": "56px", "height": "56px", "background": "#E3DDFF", "boxShadow": "0 6px 12px rgba(0,0,0,.18)"} as CSSProperties} />
@@ -52,7 +52,7 @@ export default function ScreenS211SizeCover() {
               Medium landscape
             </p>
             <p className="mono" style={{"margin": "2px 0 0", "color": "#5B6767"} as CSSProperties}>
-              28 × 21 cm · from ₦[price]
+              28 × 21 cm
             </p>
           </div>
           <span style={{"width": "76px", "height": "57px", "background": "#B2A1FF", "boxShadow": "0 6px 12px rgba(0,0,0,.18)"} as CSSProperties} />
@@ -64,7 +64,7 @@ export default function ScreenS211SizeCover() {
               Large square
             </p>
             <p className="mono" style={{"margin": "2px 0 0", "color": "#5B6767"} as CSSProperties}>
-              30 × 30 cm · from ₦[price]
+              30 × 30 cm
             </p>
           </div>
           <span style={{"width": "72px", "height": "72px", "background": "#E3DDFF", "boxShadow": "0 6px 12px rgba(0,0,0,.18)"} as CSSProperties} />

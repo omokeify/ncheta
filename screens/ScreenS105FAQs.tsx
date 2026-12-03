@@ -69,7 +69,7 @@ export default function ScreenS105FAQs() {
                   How much will a book cost?
                 </summary>
                 <p style={{"margin": "10px 0 0", "fontSize": "16px", "lineHeight": "24px", "color": "#3D4A4A"} as CSSProperties}>
-                  Prices start from ₦[price], with delivery shown before you pay. You always see one total in naira.
+                  It depends on your book: how many photos and pages it has, its size, soft or hardcover, the number of copies and where we deliver it. You always see one total in naira before you pay.
                 </p>
               </details>
               <details style={{"borderTop": "2px solid #000", "padding": "16px 0"} as CSSProperties}>

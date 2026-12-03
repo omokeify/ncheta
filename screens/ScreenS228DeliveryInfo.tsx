@@ -32,7 +32,7 @@ export default function ScreenS228DeliveryInfo() {
               </span>
             </span>
             <span style={{"fontFamily": "Space Mono, monospace", "fontWeight": "700"} as CSSProperties}>
-              ₦[price]
+              At checkout
             </span>
           </div>
           <div className="row" style={{"padding": "14px 0", "borderBottom": "1px solid #D9DDD6"} as CSSProperties}>
@@ -44,7 +44,7 @@ export default function ScreenS228DeliveryInfo() {
               </span>
             </span>
             <span style={{"fontFamily": "Space Mono, monospace", "fontWeight": "700"} as CSSProperties}>
-              ₦[price]
+              At checkout
             </span>
           </div>
           <div className="row" style={{"padding": "14px 0", "borderBottom": "1px solid #D9DDD6"} as CSSProperties}>
@@ -56,7 +56,7 @@ export default function ScreenS228DeliveryInfo() {
               </span>
             </span>
             <span style={{"fontFamily": "Space Mono, monospace", "fontWeight": "700"} as CSSProperties}>
-              ₦[price]
+              At checkout
             </span>
           </div>
           <div className="row" style={{"padding": "14px 0"} as CSSProperties}>
@@ -68,7 +68,7 @@ export default function ScreenS228DeliveryInfo() {
               </span>
             </span>
             <span style={{"fontFamily": "Space Mono, monospace", "fontWeight": "700"} as CSSProperties}>
-              ₦[price]
+              At checkout
             </span>
           </div>
         </div>

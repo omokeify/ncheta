@@ -116,3 +116,90 @@ a[aria-label="Ncheta home"] { text-decoration: none; }
   .admin .tbl { flex: none; }
   .admin .main > * { flex-shrink: 0; }
 }
+
+/* Homepage photos: a .shot box is filled by the photo inside it */
+.site .shot { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+.site .shot > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.site .nc-tile img { width: 100%; height: 100%; object-fit: cover; }
+.site .nc-tile:has(.nc-tile-warn) img { filter: blur(2px); }
+.s-main .carch { width: 120px; height: 156px; }
+.s-homemobile .carch { width: 84px; height: 108px; }
+.site .handle { z-index: 1; }
+.s-homemobile .nc-tile-warn { white-space: nowrap; font-size: 10px; letter-spacing: 0; padding-inline: 6px; }
+
+/* Template row that scrolls on hover */
+.hover-scroller { overflow-x: auto; scrollbar-width: none; }
+.hover-scroller::-webkit-scrollbar { display: none; }
+.loop-copy { display: contents; }
+@media (hover: none), (prefers-reduced-motion: reduce) { .loop-copy { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hover-scroller { scrollbar-width: thin; } .hover-scroller::-webkit-scrollbar { display: block; } }
+
+/* Homepage feature cards: "Every memory. One safe place." */
+.feats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 20px; }
+.feat h3 { margin: 14px 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.feat p { margin: 0; font-size: 15px; line-height: 22px; color: #3D4A4A; }
+.site .feat-art { height: 260px; border-radius: 20px; background: #F2F4EF; }
+.feat-chip, .feat-bubble { position: absolute; display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: #FFFFFF; color: #000000; font-size: 14px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+.feat-chip { border-radius: 999px; }
+.feat-lime { background: #B2FA63; }
+.feat-tr { top: 16px; right: 16px; }
+.feat-bl { bottom: 16px; left: 16px; }
+.feat-bubble { right: 16px; bottom: 16px; max-width: 70%; background: #E5FDCB; border-radius: 16px 16px 4px 16px; }
+.feat-crop { position: absolute; inset: 16px; border: 2px solid #FFFFFF; }
+.feat-crop i { position: absolute; width: 12px; height: 12px; background: #FFFFFF; border: 2px solid #243838; box-sizing: border-box; }
+.feat-crop i:nth-child(1) { top: -7px; left: -7px; }
+.feat-crop i:nth-child(2) { top: -7px; right: -7px; }
+.feat-crop i:nth-child(3) { bottom: -7px; left: -7px; }
+.feat-crop i:nth-child(4) { bottom: -7px; right: -7px; }
+.feat-spread { position: absolute; inset: 0; display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; padding: 16px; background: #FFFFFF; border: 1.5px solid #D9DDD6; border-radius: 20px; }
+.feat-spread .feat-crop { inset: 10px; }
+.feat-spread ~ .feat-bl { bottom: 36px; left: 36px; }
+.site .feat-qr .feat-art { background: #FFD3BC; display: flex; align-items: center; justify-content: center; gap: 24px; }
+.feat-book { width: 150px; padding: 10px 10px 14px; background: #243838; color: #FFFFFF; border-radius: 4px 8px 8px 4px; box-shadow: inset 6px 0 8px -4px rgba(0,0,0,.5), 0 18px 32px rgba(36,56,56,.35); transform: rotate(-4deg); }
+.feat-book .shot { height: 150px; }
+.feat-book span { display: block; margin-top: 10px; font-size: 15px; font-weight: 700; }
+.feat-scan { box-shadow: 0 10px 24px rgba(36,56,56,.2); border-radius: 12px; }
+
+@media (min-width: 768px) {
+  .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .feat-designer, .feat-albums { grid-column: span 2; }
+  .site .feat-art { height: 300px; }
+}
+@media (min-width: 1024px) {
+  .feats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .feat-designer, .feat-albums { grid-column: span 4; }
+  .feat-save, .feat-cards { grid-column: span 2; }
+  .feat-qr, .feat-whatsapp { grid-column: span 3; }
+  .site .feat-art { height: 340px; }
+}
+
+/* Homepage "Pay in naira" and "Three sizes" cards */
+.s-main .price-bar { flex: none; width: 56px; height: 10px; border-radius: 999px; background: #D9DDD6; }
+.s-main .price-bar.total { width: 76px; height: 14px; }
+/* --u is pixels per centimetre, so the three books stay in true proportion */
+.s-main .sizes { --u: 4px; flex: 1; display: flex; justify-content: space-evenly; align-items: flex-end; gap: 12px; padding: 20px 16px 20px; }
+.s-main .sizes figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.s-main .sbook { width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); border-radius: 2px 4px 4px 2px;
+  box-shadow: 3px 3px 0 #E9E6DC, 4px 4px 0 #B9B6AC, 0 16px 28px rgba(0,0,0,.45); }
+/* spine */
+.s-main .sbook::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 9px; background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(255,255,255,.3) 70%, rgba(0,0,0,.2)); }
+.s-main .sizes figcaption { display: flex; flex-direction: column; align-items: center; font-size: 14px; line-height: 18px; white-space: nowrap; }
+.s-main .sizes figcaption span { font-size: 12px; color: #C5CFCF; }
+@media (max-width: 639px) {
+  .s-main .sizes { --u: 2.8px; }
+}
+/* Wide screens: show the whole family; the photo's dark backdrop continues into the card */
+@media (min-width: 768px) {
+  .site .feat-albums .feat-art { background: #0F0907; }
+  .site .feat-albums .feat-art > img { object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent calc(50% - 170px), #000 calc(50% - 120px), #000 calc(50% + 120px), transparent calc(50% + 170px)); mask-image: linear-gradient(90deg, transparent calc(50% - 170px), #000 calc(50% - 120px), #000 calc(50% + 120px), transparent calc(50% + 170px)); }
+}
+
+/* Homepage FAQ: each question opens and closes */
+.faqs { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; column-gap: 48px; }
+.faqs details { border-top: 2px solid #000; }
+.faqs summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 0; font-size: 18px; font-weight: 700; cursor: pointer; list-style: none; }
+.faqs summary::-webkit-details-marker { display: none; }
+.faqs summary::after { content: "+"; flex: none; font-size: 26px; font-weight: 400; line-height: 1; }
+.faqs details[open] summary::after { content: "\2212"; }
+.faqs p { margin: 0; padding: 0 0 22px; font-size: 16px; line-height: 24px; color: #3D4A4A; }
+@media (min-width: 768px) { .faqs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .faqs summary { font-size: 20px; } }

@@ -4,8 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Logo } from "@/components/Logo";
+import { Pic } from "@/components/Pic";
+import { FaqList } from "@/components/FaqList";
+import { FeatureCards } from "@/components/FeatureCards";
+import { DemoQR } from "@/components/DemoQR";
+import { HoverScroller } from "@/components/HoverScroller";
 import { NavButton } from "@/components/NavButton";
-import { WaitlistForm } from "@/components/WaitlistForm";
 import { Button, PhotoTile, BookId } from "@/components/ds";
 
 // Design: Homepage — mobile
@@ -36,14 +40,14 @@ export default function ScreenHomeMobile() {
             Join the waitlist
           </Button>
         </div>
-        <div style={{"width": "100%", "marginTop": "8px", "padding": "36px 0 40px", "borderRadius": "20px", "background": "#E3DDFF", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "20px"} as CSSProperties}>
+        <div style={{"width": "100%", "marginTop": "8px", "padding": "20px 0 0", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "20px"} as CSSProperties}>
           <div className="fb-stage" role={"img"} aria-label={"An Ncheta photo book turning its pages"}>
             <div className="fb" style={{"--fbw": "340px", "--fbh": "214px", "--fbp": "10px", "--fbg": "6px", "--fbc": "8px"} as CSSProperties}>
               <div className="fb-pg fb-l">
-                <div className="fb-ph" style={{"background": "#FF7833"} as CSSProperties} />
+                <div className="shot fb-ph" style={{"background": "#FF7833"} as CSSProperties}><Pic name="wedding-orange" pos="50% 30%" /></div>
                 <div style={{"display": "flex", "gap": "6px", "height": "38%"} as CSSProperties}>
-                  <div className="fb-ph" style={{"background": "#E3DDFF"} as CSSProperties} />
-                  <div className="fb-ph" style={{"background": "#243838"} as CSSProperties} />
+                  <div className="shot fb-ph" style={{"background": "#E3DDFF"} as CSSProperties}><Pic name="wedding-couple" pos="50% 30%" /></div>
+                  <div className="shot fb-ph" style={{"background": "#243838"} as CSSProperties}><Pic name="wedding-arch" pos="50% 55%" /></div>
                 </div>
                 <p className="fb-cap">
                   {"Ada & Emeka · Enugu"}
@@ -51,18 +55,18 @@ export default function ScreenHomeMobile() {
               </div>
               <div className="fb-pg fb-r">
                 <div style={{"display": "flex", "gap": "6px", "flex": "1"} as CSSProperties}>
-                  <div className="fb-ph" style={{"background": "#B2FA63"} as CSSProperties} />
-                  <div className="fb-ph" style={{"background": "#FFD3BC"} as CSSProperties} />
+                  <div className="shot fb-ph" style={{"background": "#B2FA63"} as CSSProperties}><Pic name="wedding-dance" pos="50% 60%" /></div>
+                  <div className="shot fb-ph" style={{"background": "#FFD3BC"} as CSSProperties}><Pic name="party" pos="50% 30%" /></div>
                 </div>
-                <div className="fb-ph" style={{"background": "#B2A1FF"} as CSSProperties} />
+                <div className="shot fb-ph" style={{"background": "#B2A1FF"} as CSSProperties}><Pic name="dance" pos="50% 65%" /></div>
                 <p className="fb-cap">
                   The reception · 14.02.2027
                 </p>
               </div>
               <div className="fb-leaf">
                 <div className="fb-pg fb-r">
-                  <div style={{"flex": "1", "borderRadius": "999px 999px 0 0", "background": "#B2A1FF", "position": "relative"} as CSSProperties}>
-                    <span style={{"position": "absolute", "left": "50%", "top": "34%", "width": "18%", "aspectRatio": "1", "marginLeft": "-9%", "borderRadius": "50%", "background": "#FF7833"} as CSSProperties} />
+                  <div className="shot" style={{"flex": "1", "borderRadius": "999px 999px 0 0"} as CSSProperties}>
+                    <Pic name="wedding-yoruba" pos="50% 55%" />
                   </div>
                   <p className="fb-cap">
                     The traditional wedding
@@ -70,10 +74,10 @@ export default function ScreenHomeMobile() {
                 </div>
                 <div className="fb-pg fb-l fb-back">
                   <div style={{"display": "flex", "gap": "6px", "flex": "1"} as CSSProperties}>
-                    <div className="fb-ph" style={{"background": "#FFD3BC"} as CSSProperties} />
-                    <div className="fb-ph" style={{"background": "#B2FA63"} as CSSProperties} />
+                    <div className="shot fb-ph" style={{"background": "#FFD3BC"} as CSSProperties}><Pic name="mother-baby" pos="50% 25%" /></div>
+                    <div className="shot fb-ph" style={{"background": "#B2FA63"} as CSSProperties}><Pic name="grandmother" pos="50% 30%" /></div>
                   </div>
-                  <div className="fb-ph" style={{"background": "#243838", "flex": "0.6"} as CSSProperties} />
+                  <div className="shot fb-ph" style={{"background": "#243838", "flex": "0.6"} as CSSProperties}><Pic name="family" pos="50% 35%" /></div>
                   <p className="fb-cap">
                     Family, all of us
                   </p>
@@ -118,10 +122,10 @@ export default function ScreenHomeMobile() {
                   </a>
                 </div>
                 <div style={{"position": "absolute", "left": "20px", "right": "20px", "bottom": "-16px", "height": "130px", "background": "#FFFFFF", "borderRadius": "10px", "boxShadow": "0 16px 32px rgba(36,56,56,.25)", "padding": "12px", "display": "flex", "gap": "8px"} as CSSProperties}>
-                  <div style={{"flex": "1", "background": "#FFD3BC"} as CSSProperties} />
+                  <div className="shot" style={{"flex": "1"} as CSSProperties}><Pic name="wedding-orange" pos="50% 30%" /></div>
                   <div style={{"flex": "1", "display": "flex", "flexDirection": "column", "gap": "8px"} as CSSProperties}>
-                    <div style={{"flex": "1", "background": "#E5FDCB", "outline": "3px solid #243838", "outlineOffset": "-3px"} as CSSProperties} />
-                    <div style={{"flex": "1", "background": "#E3DDFF"} as CSSProperties} />
+                    <div className="shot" style={{"flex": "1", "border": "3px solid #243838"} as CSSProperties}><Pic name="wedding-couple" pos="50% 38%" /></div>
+                    <div className="shot" style={{"flex": "1"} as CSSProperties}><Pic name="wedding-dance" pos="50% 60%" /></div>
                   </div>
                 </div>
                 <div className="tag" style={{"right": "24px", "top": "150px", "background": "#B2FA63"} as CSSProperties}>
@@ -138,8 +142,8 @@ export default function ScreenHomeMobile() {
                   </h3>
                 </div>
                 <div style={{"position": "absolute", "left": "20px", "bottom": "20px", "display": "flex", "gap": "10px"} as CSSProperties}>
-                  <PhotoTile tint={"#FFD3BC"} size={110} lowQuality={true} />
-                  <PhotoTile tint={"#FFFFFF"} size={110} selectable={true} selected={true} />
+                  <PhotoTile src="/photos/party.jpg" size={110} lowQuality={true} />
+                  <PhotoTile src="/photos/wedding-yoruba.jpg" size={110} selectable={true} selected={true} />
                 </div>
               </div>
             </>
@@ -156,7 +160,7 @@ export default function ScreenHomeMobile() {
                   </Link>
                 </div>
                 <div style={{"position": "absolute", "left": "50%", "marginLeft": "-110px", "bottom": "-30px", "width": "220px", "height": "200px", "background": "#FFFFFF", "borderRadius": "18px", "padding": "12px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "gap": "8px"} as CSSProperties}>
-                  <div style={{"height": "100px", "borderRadius": "999px 999px 0 0", "background": "#B2A1FF"} as CSSProperties} />
+                  <div className="shot" style={{"height": "100px", "borderRadius": "999px 999px 0 0"} as CSSProperties}><Pic name="grandmother" pos="50% 48%" /></div>
                   <p style={{"margin": "0", "fontSize": "17px", "fontWeight": "700"} as CSSProperties}>
                     Happy 70th, Mama!
                   </p>
@@ -165,14 +169,12 @@ export default function ScreenHomeMobile() {
                   </p>
                 </div>
               </div>
-              <div className="card" style={{"background": "#B2A1FF", "height": "180px"} as CSSProperties}>
+              <div className="card" style={{"background": "#B2A1FF", "height": "240px"} as CSSProperties}>
                 <div className="ctop">
                   <h3 className="ch">
                     Send as a QR code or link. No app needed.
                   </h3>
-                  <span className="pill">
-                    ncheta.com/c/[link]
-                  </span>
+                  <DemoQR path="/c/demo" label="Open the demo Memory Card" size={120} />
                 </div>
               </div>
             </>
@@ -189,9 +191,9 @@ export default function ScreenHomeMobile() {
                   </Link>
                 </div>
                 <div style={{"position": "absolute", "left": "20px", "right": "20px", "bottom": "20px", "display": "grid", "gridTemplateColumns": "repeat(3, minmax(0, 1fr))", "gap": "8px"} as CSSProperties}>
-                  <div className="ph" style={{"background": "#FFD3BC"} as CSSProperties} />
-                  <div className="ph" style={{"background": "#B2A1FF"} as CSSProperties} />
-                  <div className="ph" style={{"background": "#243838"} as CSSProperties} />
+                  <div className="shot ph" style={{"background": "#FFD3BC"} as CSSProperties}><Pic name="family" pos="50% 35%" /></div>
+                  <div className="shot ph" style={{"background": "#B2A1FF"} as CSSProperties}><Pic name="wedding-couple" pos="50% 30%" /></div>
+                  <div className="shot ph" style={{"background": "#243838"} as CSSProperties}><Pic name="mother-baby" pos="50% 25%" /></div>
                 </div>
                 <div className="tag" style={{"left": "24px", "top": "150px", "background": "#FF7833"} as CSSProperties}>
                   <svg width={"12"} height={"12"} viewBox={"0 0 14 14"} aria-hidden={"true"}>
@@ -210,14 +212,17 @@ export default function ScreenHomeMobile() {
           )}
           {tab === 4 && (
             <>
-              <div className="card" style={{"background": "#B2A1FF", "height": "300px"} as CSSProperties}>
+              <div className="card" style={{"background": "#B2A1FF", "height": "430px"} as CSSProperties}>
                 <div className="ctop">
                   <h3 className="ch">
                     Lost the book? Scan it and reprint.
                   </h3>
                 </div>
                 <div style={{"position": "absolute", "left": "20px", "right": "20px", "bottom": "20px", "background": "#243838", "borderRadius": "12px", "padding": "16px", "display": "flex", "flexDirection": "column", "gap": "12px"} as CSSProperties}>
-                  <BookId id={"NC-7K2M-Q9XD"} meta={"Printed 14 Feb 2027"} copyable={false} />
+                  <div style={{"alignSelf": "center"}}>
+                    <DemoQR path="/book" label="Open the demo book page" size={112} />
+                  </div>
+                  <BookId id={"NC-7K2M-Q9XD"} meta={"Printed 14 Feb 2027"} />
                   <Button variant={"lime"} full={true} href="/order">
                     Reprint this book
                   </Button>
@@ -236,12 +241,12 @@ export default function ScreenHomeMobile() {
             A book for every big day.
           </h2>
         </div>
-        <div style={{"display": "flex", "gap": "12px", "overflowX": "auto", "padding": "0 16px 4px"} as CSSProperties}>
+        <HoverScroller label="Templates" style={{"display": "flex", "gap": "12px", "padding": "0 16px 4px"} as CSSProperties}>
           <div className="cover" style={{"background": "#FF7833"} as CSSProperties}>
             <p className="mono">
               Wedding
             </p>
-            <span className="carch" style={{"background": "#FFFFFF"} as CSSProperties} />
+            <span className="shot carch" style={{"background": "#FFFFFF"} as CSSProperties}><Pic name="wedding-yoruba" pos="50% 55%" /></span>
             <h3>
               {"Ada & Emeka"}
             </h3>
@@ -250,7 +255,7 @@ export default function ScreenHomeMobile() {
             <p className="mono">
               Naming
             </p>
-            <span className="carch" style={{"background": "#FFFFFF"} as CSSProperties} />
+            <span className="shot carch" style={{"background": "#FFFFFF"} as CSSProperties}><Pic name="baby-hand" pos="50% 55%" /></span>
             <h3>
               Welcome, Chiamaka
             </h3>
@@ -259,7 +264,7 @@ export default function ScreenHomeMobile() {
             <p className="mono">
               Graduation
             </p>
-            <span className="carch" style={{"background": "#243838"} as CSSProperties} />
+            <span className="shot carch" style={{"background": "#243838"} as CSSProperties}><Pic name="graduate" pos="50% 20%" /></span>
             <h3>
               Class of 2026
             </h3>
@@ -268,12 +273,12 @@ export default function ScreenHomeMobile() {
             <p className="mono" style={{"color": "#C3CCC6"} as CSSProperties}>
               Birthday
             </p>
-            <span className="carch" style={{"background": "#FF7833"} as CSSProperties} />
+            <span className="shot carch" style={{"background": "#FF7833"} as CSSProperties}><Pic name="grandmother" pos="50% 30%" /></span>
             <h3>
               Mama at 70
             </h3>
           </div>
-        </div>
+        </HoverScroller>
       </section>
       <section style={{"background": "#243838", "color": "#FFFFFF", "padding": "56px 16px", "display": "flex", "flexDirection": "column", "gap": "14px"} as CSSProperties}>
         <p style={{"margin": "0", "fontSize": "80px", "lineHeight": "0.9", "fontWeight": "700", "letterSpacing": "-0.05em", "color": "#B2FA63"} as CSSProperties}>
@@ -340,68 +345,7 @@ export default function ScreenHomeMobile() {
         <h2 style={{"margin": "0", "textAlign": "center", "fontSize": "34px", "lineHeight": "36px", "fontWeight": "700", "letterSpacing": "-0.03em"} as CSSProperties}>
           Every memory. One safe place.
         </h2>
-        <div style={{"display": "grid", "gridTemplateColumns": "repeat(2, minmax(0, 1fr))", "gap": "10px"} as CSSProperties}>
-          <div className="tool" style={{"background": "#E5FDCB"} as CSSProperties}>
-            <h3>
-              Auto-save uploads
-            </h3>
-            <p>
-              Every photo saves as it uploads.
-            </p>
-          </div>
-          <div className="tool" style={{"background": "#E3DDFF"} as CSSProperties}>
-            <h3>
-              Book designer
-            </h3>
-            <p>
-              Templates that fill themselves.
-            </p>
-          </div>
-          <div className="tool" style={{"background": "#FFD3BC"} as CSSProperties}>
-            <h3>
-              QR reprint
-            </h3>
-            <p>
-              Reprint without redesigning.
-            </p>
-          </div>
-          <div className="tool" style={{"background": "#FFD3BC"} as CSSProperties}>
-            <h3>
-              Memory Cards
-            </h3>
-            <p>
-              Photos, video and voice notes.
-            </p>
-          </div>
-          <div className="tool" style={{"background": "#E5FDCB"} as CSSProperties}>
-            <h3>
-              Family albums
-            </h3>
-            <p>
-              Invite family by link.
-            </p>
-          </div>
-          <div className="tool" style={{"background": "#E3DDFF"} as CSSProperties}>
-            <h3>
-              WhatsApp updates
-            </h3>
-            <p>
-              Order news where you are.
-            </p>
-          </div>
-        </div>
-      </section>
-      <section style={{"background": "#F2F4EF", "padding": "56px 16px", "display": "flex", "flexDirection": "column", "gap": "18px"} as CSSProperties}>
-        <p className="mono" style={{"margin": "0", "color": "#3D4A4A"} as CSSProperties}>
-          Join the waitlist
-        </p>
-        <h2 style={{"margin": "0", "fontSize": "38px", "lineHeight": "40px", "fontWeight": "700", "letterSpacing": "-0.03em"} as CSSProperties}>
-          Be first to make your book.
-        </h2>
-        <p style={{"margin": "0", "fontSize": "16px", "lineHeight": "24px", "color": "#3D4A4A"} as CSSProperties}>
-          We’ll tell you the day Ncheta opens in your city. Joining is free.
-        </p>
-        <WaitlistForm />
+        <FeatureCards />
       </section>
       <section style={{"padding": "56px 16px", "display": "flex", "flexDirection": "column", "gap": "0"} as CSSProperties}>
         <p className="mono" style={{"margin": "0 0 12px", "color": "#3D4A4A"} as CSSProperties}>
@@ -410,38 +354,7 @@ export default function ScreenHomeMobile() {
         <h2 style={{"margin": "0 0 24px", "fontSize": "34px", "lineHeight": "36px", "fontWeight": "700", "letterSpacing": "-0.025em"} as CSSProperties}>
           Questions, answered.
         </h2>
-        <div style={{"borderTop": "2px solid #000", "padding": "16px 0", "display": "flex", "justifyContent": "space-between", "gap": "12px"} as CSSProperties}>
-          <h3 style={{"margin": "0", "fontSize": "18px", "fontWeight": "700"} as CSSProperties}>
-            How much will a book cost?
-          </h3>
-          <span aria-hidden={"true"} style={{"fontSize": "24px", "lineHeight": "1"} as CSSProperties}>
-            +
-          </span>
-        </div>
-        <div style={{"borderTop": "2px solid #000", "padding": "16px 0", "display": "flex", "justifyContent": "space-between", "gap": "12px"} as CSSProperties}>
-          <h3 style={{"margin": "0", "fontSize": "18px", "fontWeight": "700"} as CSSProperties}>
-            Where do you deliver?
-          </h3>
-          <span aria-hidden={"true"} style={{"fontSize": "24px", "lineHeight": "1"} as CSSProperties}>
-            +
-          </span>
-        </div>
-        <div style={{"borderTop": "2px solid #000", "padding": "16px 0", "display": "flex", "justifyContent": "space-between", "gap": "12px"} as CSSProperties}>
-          <h3 style={{"margin": "0", "fontSize": "18px", "fontWeight": "700"} as CSSProperties}>
-            Are my photos private?
-          </h3>
-          <span aria-hidden={"true"} style={{"fontSize": "24px", "lineHeight": "1"} as CSSProperties}>
-            +
-          </span>
-        </div>
-        <div style={{"borderTop": "2px solid #000", "borderBottom": "2px solid #000", "padding": "16px 0", "display": "flex", "justifyContent": "space-between", "gap": "12px"} as CSSProperties}>
-          <h3 style={{"margin": "0", "fontSize": "18px", "fontWeight": "700"} as CSSProperties}>
-            Can I order more copies later?
-          </h3>
-          <span aria-hidden={"true"} style={{"fontSize": "24px", "lineHeight": "1"} as CSSProperties}>
-            +
-          </span>
-        </div>
+        <FaqList />
       </section>
       <section style={{"background": "#B2FA63", "padding": "72px 16px", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "24px", "textAlign": "center"} as CSSProperties}>
         <h2 style={{"margin": "0", "fontSize": "48px", "lineHeight": "0.95", "fontWeight": "700", "letterSpacing": "-0.04em"} as CSSProperties}>

@@ -17,7 +17,7 @@ export function rememberSource() {
 
 export function WaitlistForm({ style }: { style?: CSSProperties }) {
   const router = useRouter();
-  const uid = useId(); // the homepage renders two forms, so field ids must differ
+  const uid = useId(); // field ids stay unique if a page ever has two forms
   const [errors, setErrors] = useState<WaitlistErrors>({});
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);

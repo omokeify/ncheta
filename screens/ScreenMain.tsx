@@ -4,8 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Logo } from "@/components/Logo";
-import { WaitlistForm } from "@/components/WaitlistForm";
-import { Button, StatusChip, PhotoTile, BookId } from "@/components/ds";
+import { Pic } from "@/components/Pic";
+import { FaqList } from "@/components/FaqList";
+import { FeatureCards } from "@/components/FeatureCards";
+import { DemoQR } from "@/components/DemoQR";
+import { HoverScroller } from "@/components/HoverScroller";
+import { Button, PhotoTile, BookId } from "@/components/ds";
 
 // Design: Homepage — desktop
 export default function ScreenMain() {
@@ -49,14 +53,14 @@ export default function ScreenMain() {
             See templates
           </Button>
         </div>
-        <div style={{"width": "100%", "marginTop": "24px", "padding": "56px 0 64px", "borderRadius": "24px", "background": "#E3DDFF", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "28px"} as CSSProperties}>
+        <div style={{"width": "100%", "marginTop": "24px", "padding": "16px 0 0", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "28px"} as CSSProperties}>
           <div className="fb-stage" role={"img"} aria-label={"An Ncheta photo book turning its pages"}>
             <div className="fb" style={{"--fbw": "720px", "--fbh": "440px", "--fbp": "22px", "--fbg": "12px", "--fbc": "11px"} as CSSProperties}>
               <div className="fb-pg fb-l">
-                <div className="fb-ph" style={{"background": "#FF7833"} as CSSProperties} />
+                <div className="shot fb-ph" style={{"background": "#FF7833"} as CSSProperties}><Pic name="wedding-orange" pos="50% 30%" /></div>
                 <div style={{"display": "flex", "gap": "12px", "height": "38%"} as CSSProperties}>
-                  <div className="fb-ph" style={{"background": "#E3DDFF"} as CSSProperties} />
-                  <div className="fb-ph" style={{"background": "#243838"} as CSSProperties} />
+                  <div className="shot fb-ph" style={{"background": "#E3DDFF"} as CSSProperties}><Pic name="wedding-couple" pos="50% 30%" /></div>
+                  <div className="shot fb-ph" style={{"background": "#243838"} as CSSProperties}><Pic name="wedding-arch" pos="50% 55%" /></div>
                 </div>
                 <p className="fb-cap">
                   {"Ada & Emeka · Enugu"}
@@ -64,18 +68,18 @@ export default function ScreenMain() {
               </div>
               <div className="fb-pg fb-r">
                 <div style={{"display": "flex", "gap": "12px", "flex": "1"} as CSSProperties}>
-                  <div className="fb-ph" style={{"background": "#B2FA63"} as CSSProperties} />
-                  <div className="fb-ph" style={{"background": "#FFD3BC"} as CSSProperties} />
+                  <div className="shot fb-ph" style={{"background": "#B2FA63"} as CSSProperties}><Pic name="wedding-dance" pos="50% 60%" /></div>
+                  <div className="shot fb-ph" style={{"background": "#FFD3BC"} as CSSProperties}><Pic name="party" pos="50% 30%" /></div>
                 </div>
-                <div className="fb-ph" style={{"background": "#B2A1FF"} as CSSProperties} />
+                <div className="shot fb-ph" style={{"background": "#B2A1FF"} as CSSProperties}><Pic name="dance" pos="50% 65%" /></div>
                 <p className="fb-cap">
                   The reception · 14.02.2027
                 </p>
               </div>
               <div className="fb-leaf">
                 <div className="fb-pg fb-r">
-                  <div style={{"flex": "1", "borderRadius": "999px 999px 0 0", "background": "#B2A1FF", "position": "relative"} as CSSProperties}>
-                    <span style={{"position": "absolute", "left": "50%", "top": "34%", "width": "18%", "aspectRatio": "1", "marginLeft": "-9%", "borderRadius": "50%", "background": "#FF7833"} as CSSProperties} />
+                  <div className="shot" style={{"flex": "1", "borderRadius": "999px 999px 0 0"} as CSSProperties}>
+                    <Pic name="wedding-yoruba" pos="50% 55%" />
                   </div>
                   <p className="fb-cap">
                     The traditional wedding
@@ -83,10 +87,10 @@ export default function ScreenMain() {
                 </div>
                 <div className="fb-pg fb-l fb-back">
                   <div style={{"display": "flex", "gap": "12px", "flex": "1"} as CSSProperties}>
-                    <div className="fb-ph" style={{"background": "#FFD3BC"} as CSSProperties} />
-                    <div className="fb-ph" style={{"background": "#B2FA63"} as CSSProperties} />
+                    <div className="shot fb-ph" style={{"background": "#FFD3BC"} as CSSProperties}><Pic name="mother-baby" pos="50% 25%" /></div>
+                    <div className="shot fb-ph" style={{"background": "#B2FA63"} as CSSProperties}><Pic name="grandmother" pos="50% 30%" /></div>
                   </div>
-                  <div className="fb-ph" style={{"background": "#243838", "flex": "0.6"} as CSSProperties} />
+                  <div className="shot fb-ph" style={{"background": "#243838", "flex": "0.6"} as CSSProperties}><Pic name="family" pos="50% 35%" /></div>
                   <p className="fb-cap">
                     Family, all of us
                   </p>
@@ -134,13 +138,14 @@ export default function ScreenMain() {
                 </div>
                 <div style={{"position": "absolute", "left": "40px", "right": "40px", "bottom": "-24px", "height": "270px", "background": "#FFFFFF", "borderRadius": "12px", "boxShadow": "0 24px 48px rgba(36,56,56,.25)", "display": "flex", "padding": "20px", "gap": "16px"} as CSSProperties}>
                   <div className="g2" style={{"flex": "1", "display": "grid", "gap": "10px"} as CSSProperties}>
-                    <div style={{"background": "#FFD3BC", "gridRow": "span 2"} as CSSProperties} />
-                    <div style={{"background": "#E3DDFF"} as CSSProperties} />
-                    <div style={{"background": "#E5FDCB"} as CSSProperties} />
+                    <div className="shot" style={{"background": "#FFD3BC", "gridRow": "span 2"} as CSSProperties}><Pic name="wedding-orange" pos="50% 30%" /></div>
+                    <div className="shot" style={{"background": "#E3DDFF"} as CSSProperties}><Pic name="wedding-dance" pos="50% 60%" /></div>
+                    <div className="shot" style={{"background": "#E5FDCB"} as CSSProperties}><Pic name="wedding-arch" pos="50% 55%" /></div>
                   </div>
                   <div style={{"width": "1px", "background": "#D9DDD6"} as CSSProperties} />
                   <div style={{"flex": "1", "display": "flex", "flexDirection": "column", "gap": "10px"} as CSSProperties}>
                     <div style={{"flex": "1", "background": "#F2F4EF", "outline": "3px solid #243838", "outlineOffset": "-3px", "position": "relative"} as CSSProperties}>
+                      <div className="shot" style={{"position": "absolute", "inset": "3px"} as CSSProperties}><Pic name="wedding-couple" pos="50% 48%" /></div>
                       <span className="handle" style={{"left": "-5px", "top": "-5px"} as CSSProperties} />
                       <span className="handle" style={{"right": "-5px", "top": "-5px"} as CSSProperties} />
                       <span className="handle" style={{"left": "-5px", "bottom": "-5px"} as CSSProperties} />
@@ -182,44 +187,44 @@ export default function ScreenMain() {
                   </a>
                 </div>
                 <div style={{"position": "absolute", "left": "32px", "bottom": "32px", "display": "flex", "gap": "12px"} as CSSProperties}>
-                  <PhotoTile tint={"#FFD3BC"} size={120} lowQuality={true} />
-                  <PhotoTile tint={"#FFFFFF"} size={120} selectable={true} selected={true} />
+                  <PhotoTile src="/photos/party.jpg" size={120} lowQuality={true} />
+                  <PhotoTile src="/photos/wedding-yoruba.jpg" size={120} selectable={true} selected={true} />
                 </div>
               </div>
-              <div className="card" style={{"background": "#B2FA63", "height": "300px"} as CSSProperties}>
+              <div className="card" style={{"background": "#B2FA63", "minHeight": "300px", "display": "flex", "flexDirection": "column"} as CSSProperties}>
                 <div className="ctop">
                   <h3 className="ch">
                     Pay in naira. One clear total.
                   </h3>
                 </div>
-                <div style={{"position": "absolute", "left": "32px", "right": "32px", "bottom": "32px", "background": "#FFFFFF", "borderRadius": "12px", "padding": "16px 20px", "display": "flex", "flexDirection": "column", "gap": "8px"} as CSSProperties}>
-                  <div className="row">
+                <div style={{"margin": "auto 32px 32px", "background": "#FFFFFF", "borderRadius": "12px", "padding": "16px 20px", "display": "flex", "flexDirection": "column", "gap": "10px"} as CSSProperties}>
+                  <div className="row" style={{"alignItems": "center"} as CSSProperties}>
                     <span>
-                      Book · Hardcover
+                      Hardcover book
+                      <span style={{"display": "block", "fontSize": "13px", "color": "#3D4A4A"} as CSSProperties}>
+                        28×21 cm · 40 pages · 62 photos
+                      </span>
                     </span>
-                    <span className="mono">
-                      ₦ [price]
-                    </span>
+                    <span className="price-bar" role="img" aria-label="Price to be confirmed" />
                   </div>
-                  <div className="row">
+                  <div className="row" style={{"alignItems": "center"} as CSSProperties}>
                     <span>
                       Delivery · Enugu
                     </span>
-                    <span className="mono">
-                      ₦ [price]
-                    </span>
+                    <span className="price-bar" role="img" aria-label="Price to be confirmed" />
                   </div>
-                  <div className="row" style={{"borderTop": "1.5px solid #000", "paddingTop": "8px", "fontWeight": "700"} as CSSProperties}>
+                  <div className="row" style={{"alignItems": "center", "borderTop": "1.5px solid #000", "paddingTop": "10px", "fontSize": "18px", "fontWeight": "700"} as CSSProperties}>
                     <span>
                       Total
                     </span>
-                    <span className="mono" style={{"fontWeight": "700"} as CSSProperties}>
-                      ₦ [total]
-                    </span>
+                    <span className="price-bar total" role="img" aria-label="Total to be confirmed" />
                   </div>
+                  <p style={{"margin": "0", "fontSize": "13px", "lineHeight": "18px", "color": "#3D4A4A"}}>
+                    Your price depends on your photos, pages, size, cover and delivery.
+                  </p>
                 </div>
               </div>
-              <div className="card" style={{"gridColumn": "span 2", "background": "#243838", "height": "300px", "color": "#FFFFFF"} as CSSProperties}>
+              <div className="card" style={{"gridColumn": "span 2", "background": "#243838", "minHeight": "300px", "color": "#FFFFFF", "display": "flex", "flexDirection": "column"} as CSSProperties}>
                 <div className="ctop">
                   <h3 className="ch" style={{"color": "#B2FA63"} as CSSProperties}>
                     Three sizes. Soft or hardcover.
@@ -228,22 +233,22 @@ export default function ScreenMain() {
                     Compare sizes
                   </a>
                 </div>
-                <div style={{"position": "absolute", "right": "40px", "bottom": "32px", "display": "flex", "gap": "28px", "alignItems": "flex-end"} as CSSProperties}>
-                  <div className="book" style={{"width": "96px", "height": "96px", "background": "#B2A1FF"} as CSSProperties}>
-                    <span className="mono">
-                      20×20
-                    </span>
-                  </div>
-                  <div className="book" style={{"width": "150px", "height": "112px", "background": "#FF7833"} as CSSProperties}>
-                    <span className="mono">
-                      28×21
-                    </span>
-                  </div>
-                  <div className="book" style={{"width": "150px", "height": "150px", "background": "#B2FA63"} as CSSProperties}>
-                    <span className="mono">
-                      30×30
-                    </span>
-                  </div>
+                <div className="sizes">
+                  {[
+                    { name: "Small", size: "20×20 cm", w: 20, h: 20, photo: "baby-hand" },
+                    { name: "Medium", size: "28×21 cm", w: 28, h: 21, photo: "family-group" },
+                    { name: "Large", size: "30×30 cm", w: 30, h: 30, photo: "wedding-couple" },
+                  ].map((b) => (
+                    <figure key={b.name}>
+                      <div className="sbook shot" style={{"--w": b.w, "--h": b.h} as CSSProperties}>
+                        <Pic name={b.photo} />
+                      </div>
+                      <figcaption>
+                        <strong>{b.name}</strong>
+                        <span>{b.size}</span>
+                      </figcaption>
+                    </figure>
+                  ))}
                 </div>
               </div>
             </div>
@@ -262,8 +267,9 @@ export default function ScreenMain() {
                   </Link>
                 </div>
                 <div style={{"position": "absolute", "left": "50%", "marginLeft": "-150px", "bottom": "-40px", "width": "300px", "height": "330px", "background": "#FFFFFF", "borderRadius": "24px", "boxShadow": "0 24px 48px rgba(36,56,56,.25)", "padding": "16px", "display": "flex", "flexDirection": "column", "gap": "12px"} as CSSProperties}>
-                  <div style={{"height": "150px", "borderRadius": "999px 999px 0 0", "background": "#B2A1FF", "position": "relative"} as CSSProperties}>
-                    <span style={{"position": "absolute", "left": "50%", "top": "50%", "margin": "-24px 0 0 -24px", "width": "48px", "height": "48px", "borderRadius": "50%", "background": "#000", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
+                  <div className="shot" style={{"height": "150px", "borderRadius": "999px 999px 0 0", "background": "#B2A1FF", "position": "relative"} as CSSProperties}>
+                    <Pic name="grandmother" pos="50% 48%" />
+                    <span style={{"position": "absolute", "bottom": "12px", "right": "12px", "width": "48px", "height": "48px", "borderRadius": "50%", "background": "#000", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
                       <svg width={"18"} height={"18"} viewBox={"0 0 24 24"} aria-hidden={"true"}>
                         <path d={"M8 5v14l11-7z"} fill={"#B2FA63"} />
                       </svg>
@@ -293,20 +299,16 @@ export default function ScreenMain() {
                   Chidi
                 </div>
               </div>
-              <div className="card" style={{"background": "#B2A1FF", "height": "460px"} as CSSProperties}>
+              <div className="card" style={{"background": "#B2A1FF", "height": "460px", "display": "flex", "flexDirection": "column"} as CSSProperties}>
                 <div className="ctop">
                   <h3 className="ch">
                     Send it as a QR code or a link. No app needed.
                   </h3>
                 </div>
-                <div style={{"position": "absolute", "left": "32px", "bottom": "32px", "display": "flex", "flexDirection": "column", "gap": "12px"} as CSSProperties}>
-                  <div aria-hidden={"true"} style={{"width": "132px", "height": "132px", "background": "#FFFFFF", "borderRadius": "12px", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-                    <span className="mono">
-                      QR
-                    </span>
-                  </div>
+                <div style={{"flex": 1, "display": "flex", "flexDirection": "column", "alignItems": "center", "justifyContent": "center", "gap": "12px", "paddingBottom": "32px"} as CSSProperties}>
+                  <DemoQR path="/c/demo" label="Open the demo Memory Card" size={132} />
                   <span className="pill" style={{"background": "#FFFFFF"} as CSSProperties}>
-                    ncheta.com/c/[link]
+                    Scan to open
                   </span>
                 </div>
               </div>
@@ -326,10 +328,10 @@ export default function ScreenMain() {
                   </Link>
                 </div>
                 <div className="g4" style={{"position": "absolute", "left": "40px", "right": "40px", "bottom": "32px", "display": "grid", "gap": "10px"} as CSSProperties}>
-                  <div className="ph" style={{"background": "#FFD3BC"} as CSSProperties} />
-                  <div className="ph" style={{"background": "#B2A1FF"} as CSSProperties} />
-                  <div className="ph" style={{"background": "#FFFFFF"} as CSSProperties} />
-                  <div className="ph" style={{"background": "#243838"} as CSSProperties} />
+                  <div className="shot ph" style={{"background": "#FFD3BC"} as CSSProperties}><Pic name="family" pos="50% 35%" /></div>
+                  <div className="shot ph" style={{"background": "#B2A1FF"} as CSSProperties}><Pic name="wedding-couple" pos="50% 30%" /></div>
+                  <div className="shot ph" style={{"background": "#FFFFFF"} as CSSProperties}><Pic name="mother-baby" pos="50% 25%" /></div>
+                  <div className="shot ph" style={{"background": "#243838"} as CSSProperties}><Pic name="graduate" pos="50% 20%" /></div>
                 </div>
                 <div className="tag" style={{"left": "14%", "top": "196px", "background": "#FF7833"} as CSSProperties}>
                   <svg width={"14"} height={"14"} viewBox={"0 0 14 14"} aria-hidden={"true"}>
@@ -381,12 +383,8 @@ export default function ScreenMain() {
                   </Link>
                 </div>
                 <div style={{"position": "absolute", "left": "40px", "bottom": "40px", "background": "#243838", "borderRadius": "12px", "padding": "24px", "display": "flex", "gap": "20px", "alignItems": "center"} as CSSProperties}>
-                  <div aria-hidden={"true"} style={{"width": "96px", "height": "96px", "background": "#FFFFFF", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-                    <span className="mono">
-                      QR
-                    </span>
-                  </div>
-                  <BookId id={"NC-7K2M-Q9XD"} meta={"Printed 14 Feb 2027"} copyable={false} />
+                  <DemoQR path="/book" label="Open the demo book page" size={112} />
+                  <BookId id={"NC-7K2M-Q9XD"} meta={"Printed 14 Feb 2027"} />
                 </div>
                 <div style={{"position": "absolute", "right": "40px", "bottom": "40px"} as CSSProperties}>
                   <Button variant={"primary"} size={"lg"} href="/order">
@@ -418,21 +416,13 @@ export default function ScreenMain() {
               A book for every big day.
             </h2>
           </div>
-          <div style={{"display": "flex", "gap": "8px"} as CSSProperties}>
-            <button className="arrow" data-todo type={"button"} aria-label={"Previous templates"}>
-              ‹
-            </button>
-            <button className="arrow" data-todo type={"button"} aria-label={"Next templates"}>
-              ›
-            </button>
-          </div>
         </div>
-        <div style={{"display": "flex", "gap": "16px", "overflowX": "auto", "paddingBottom": "8px"} as CSSProperties}>
+        <HoverScroller label="Templates" style={{"display": "flex", "gap": "16px", "paddingBottom": "8px"} as CSSProperties}>
           <div className="cover" style={{"background": "#FF7833"} as CSSProperties}>
             <p className="mono">
               Wedding
             </p>
-            <span className="carch" style={{"background": "#FFFFFF"} as CSSProperties} />
+            <span className="shot carch" style={{"background": "#FFFFFF"} as CSSProperties}><Pic name="wedding-yoruba" pos="50% 55%" /></span>
             <h3>
               {"Ada & Emeka"}
             </h3>
@@ -441,7 +431,7 @@ export default function ScreenMain() {
             <p className="mono">
               Naming ceremony
             </p>
-            <span className="carch" style={{"background": "#FFFFFF"} as CSSProperties} />
+            <span className="shot carch" style={{"background": "#FFFFFF"} as CSSProperties}><Pic name="baby-hand" pos="50% 55%" /></span>
             <h3>
               Welcome, Chiamaka
             </h3>
@@ -450,7 +440,7 @@ export default function ScreenMain() {
             <p className="mono">
               Graduation
             </p>
-            <span className="carch" style={{"background": "#243838"} as CSSProperties} />
+            <span className="shot carch" style={{"background": "#243838"} as CSSProperties}><Pic name="graduate" pos="50% 20%" /></span>
             <h3>
               Class of 2026
             </h3>
@@ -459,7 +449,7 @@ export default function ScreenMain() {
             <p className="mono" style={{"color": "#C3CCC6"} as CSSProperties}>
               Birthday
             </p>
-            <span className="carch" style={{"background": "#FF7833"} as CSSProperties} />
+            <span className="shot carch" style={{"background": "#FF7833"} as CSSProperties}><Pic name="grandmother" pos="50% 30%" /></span>
             <h3>
               Mama at 70
             </h3>
@@ -468,7 +458,7 @@ export default function ScreenMain() {
             <p className="mono">
               Year book
             </p>
-            <span className="carch" style={{"background": "#B2A1FF"} as CSSProperties} />
+            <span className="shot carch" style={{"background": "#B2A1FF"} as CSSProperties}><Pic name="family" pos="50% 35%" /></span>
             <h3>
               Our family, 2026
             </h3>
@@ -477,12 +467,12 @@ export default function ScreenMain() {
             <p className="mono" style={{"color": "#C3CCC6"} as CSSProperties}>
               Memory Card
             </p>
-            <span className="carch" style={{"background": "#B2FA63"} as CSSProperties} />
+            <span className="shot carch" style={{"background": "#B2FA63"} as CSSProperties}><Pic name="headwrap" pos="42% 30%" /></span>
             <h3>
               Happy New Month
             </h3>
           </div>
-        </div>
+        </HoverScroller>
       </section>
       <section style={{"background": "#243838", "color": "#FFFFFF"} as CSSProperties}>
         <div style={{"maxWidth": "1280px", "margin": "0 auto", "padding": "96px clamp(16px, 4vw, 32px)", "display": "flex", "gap": "64px", "alignItems": "center", "flexWrap": "wrap"} as CSSProperties}>
@@ -549,75 +539,7 @@ export default function ScreenMain() {
         <h2 style={{"margin": "0", "textAlign": "center", "fontSize": "clamp(31px, 5.00vw, 64px)", "lineHeight": "1.00", "fontWeight": "700", "letterSpacing": "-0.035em"} as CSSProperties}>
           Every memory. One safe place.
         </h2>
-        <div className="g3" style={{"display": "grid", "gap": "16px"} as CSSProperties}>
-          <div className="tool" style={{"background": "#E5FDCB"} as CSSProperties}>
-            <h3>
-              Auto-save uploads
-            </h3>
-            <p>
-              Every photo and video saves the moment it uploads. No save button.
-            </p>
-          </div>
-          <div className="tool" style={{"background": "#E3DDFF"} as CSSProperties}>
-            <h3>
-              Book designer
-            </h3>
-            <p>
-              Templates that fill themselves. Tap to swap, crop and caption.
-            </p>
-          </div>
-          <div className="tool" style={{"background": "#FFD3BC"} as CSSProperties}>
-            <h3>
-              QR reprint
-            </h3>
-            <p>
-              Every book links to its digital copy. Reprint without redesigning.
-            </p>
-          </div>
-          <div className="tool" style={{"background": "#FFD3BC"} as CSSProperties}>
-            <h3>
-              Memory Cards
-            </h3>
-            <p>
-              Photos, videos and voice notes, shared as a QR code or link.
-            </p>
-          </div>
-          <div className="tool" style={{"background": "#E5FDCB"} as CSSProperties}>
-            <h3>
-              Family albums
-            </h3>
-            <p>
-              Invite family by link to view or add their own photos.
-            </p>
-          </div>
-          <div className="tool" style={{"background": "#E3DDFF"} as CSSProperties}>
-            <h3>
-              WhatsApp updates
-            </h3>
-            <p>
-              Order and delivery news where you already are.
-            </p>
-          </div>
-        </div>
-      </section>
-      <section id={"waitlist"} style={{"background": "#F2F4EF"} as CSSProperties}>
-        <div style={{"maxWidth": "1280px", "margin": "0 auto", "padding": "96px clamp(16px, 4vw, 32px)", "display": "flex", "gap": "64px", "flexWrap": "wrap"} as CSSProperties}>
-          <div style={{"flex": "1 1 min(440px, 100%)", "display": "flex", "flexDirection": "column", "gap": "20px"} as CSSProperties}>
-            <p className="mono" style={{"margin": "0", "color": "#3D4A4A"} as CSSProperties}>
-              Join the waitlist
-            </p>
-            <h2 style={{"margin": "0", "fontSize": "clamp(28px, 4.38vw, 56px)", "lineHeight": "1.00", "fontWeight": "700", "letterSpacing": "-0.03em"} as CSSProperties}>
-              Be first to make your book.
-            </h2>
-            <p style={{"margin": "0", "fontSize": "18px", "lineHeight": "28px", "color": "#3D4A4A", "maxWidth": "440px"} as CSSProperties}>
-              We’ll tell you the day Ncheta opens in your city. Joining is free; there’s nothing to pay now.
-            </p>
-            <StatusChip tone={"lime"} style={{"alignSelf": "flex-start"}}>
-              Free · no payment
-            </StatusChip>
-          </div>
-          <WaitlistForm style={{"flex": "1 1 480px", "background": "#FFFFFF", "border": "1.5px solid #000", "padding": "40px", "display": "flex", "flexDirection": "column", "gap": "20px"}} />
-        </div>
+        <FeatureCards />
       </section>
       <section id={"faq"} style={{"maxWidth": "1280px", "margin": "0 auto", "padding": "96px clamp(16px, 4vw, 32px)"} as CSSProperties}>
         <p className="mono" style={{"margin": "0 0 16px", "color": "#3D4A4A"} as CSSProperties}>
@@ -626,40 +548,7 @@ export default function ScreenMain() {
         <h2 style={{"margin": "0 0 40px", "fontSize": "clamp(28px, 3.75vw, 48px)", "lineHeight": "1.04", "fontWeight": "700", "letterSpacing": "-0.025em"} as CSSProperties}>
           Questions, answered.
         </h2>
-        <div className="g2" style={{"display": "grid", "gap": "0 48px"} as CSSProperties}>
-          <div style={{"borderTop": "2px solid #000", "padding": "20px 0 28px"} as CSSProperties}>
-            <h3 style={{"margin": "0 0 8px", "fontSize": "20px", "fontWeight": "700"} as CSSProperties}>
-              How much will a book cost?
-            </h3>
-            <p style={{"margin": "0", "fontSize": "16px", "lineHeight": "24px", "color": "#3D4A4A"} as CSSProperties}>
-              Prices start from [₦ PRICE], with delivery shown before you pay. You’ll see one total, in naira.
-            </p>
-          </div>
-          <div style={{"borderTop": "2px solid #000", "padding": "20px 0 28px"} as CSSProperties}>
-            <h3 style={{"margin": "0 0 8px", "fontSize": "20px", "fontWeight": "700"} as CSSProperties}>
-              Where do you deliver?
-            </h3>
-            <p style={{"margin": "0", "fontSize": "16px", "lineHeight": "24px", "color": "#3D4A4A"} as CSSProperties}>
-              We start in Enugu and Lagos, then the rest of Nigeria. Delivery times show at checkout.
-            </p>
-          </div>
-          <div style={{"borderTop": "2px solid #000", "padding": "20px 0 28px"} as CSSProperties}>
-            <h3 style={{"margin": "0 0 8px", "fontSize": "20px", "fontWeight": "700"} as CSSProperties}>
-              Are my photos private?
-            </h3>
-            <p style={{"margin": "0", "fontSize": "16px", "lineHeight": "24px", "color": "#3D4A4A"} as CSSProperties}>
-              Yes. Your library is private. A book’s QR code shows only its cover until you log in.
-            </p>
-          </div>
-          <div style={{"borderTop": "2px solid #000", "padding": "20px 0 28px"} as CSSProperties}>
-            <h3 style={{"margin": "0 0 8px", "fontSize": "20px", "fontWeight": "700"} as CSSProperties}>
-              Can I order more copies later?
-            </h3>
-            <p style={{"margin": "0", "fontSize": "16px", "lineHeight": "24px", "color": "#3D4A4A"} as CSSProperties}>
-              Any time. Your design stays saved, so a reprint takes one tap.
-            </p>
-          </div>
-        </div>
+        <FaqList />
       </section>
       <section style={{"background": "#B2FA63"} as CSSProperties}>
         <div style={{"maxWidth": "1280px", "margin": "0 auto", "padding": "120px clamp(16px, 4vw, 32px)", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "32px", "textAlign": "center"} as CSSProperties}>
