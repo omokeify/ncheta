@@ -33,8 +33,10 @@ Those screens show the design's sample data. Unconnected actions show a notice
 
 **Before any public deployment:**
 
-- Waitlist sign-ups are written to `.data/waitlist.jsonl` for development only. In production the
-  API refuses unless `ALLOW_FILE_WAITLIST` is set. Connect a database first.
+- Waitlist sign-ups are saved to a **private** Vercel Blob store, one file per sign-up under
+  `waitlist/`. Connect the store to the project in Vercel (Storage tab). Without one, your own
+  computer writes to `.data/waitlist.jsonl` and the live site refuses with an error.
+- `/v3` is homepage design B, kept for comparison with `/`. Remove whichever is not chosen.
 - `/admin` and `/screens` have no access control.
 - Prices, delivery times, contact details and legal text are the design's placeholders.
 - The wordmark is set in type; add the official logo SVG files (`components/Logo.tsx`).

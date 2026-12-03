@@ -27,3 +27,8 @@ so on) are sample text. Before a public launch, replace them or get model releas
 | family-group.jpg | https://www.pexels.com/photo/20434733/ |
 | wedding-hands.jpg | https://www.pexels.com/photo/30124827/ |
 | woman-phone.jpg | https://www.pexels.com/photo/30677594/ |
+| family-album.jpg | https://www.pexels.com/photo/6667330/ |
+| sofa-book.jpg | https://www.pexels.com/photo/3819532/ |
+| red-book.jpg | https://www.pexels.com/photo/5311621/ |
+| friends-prints.jpg | https://www.pexels.com/photo/5084524/ |
+| linen.jpg | https://www.pexels.com/photo/15721596/ |
