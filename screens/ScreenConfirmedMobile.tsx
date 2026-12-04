@@ -1,38 +1,72 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Logo } from "@/components/Logo";
-import { AppScreen } from "@/components/AppScreen";
 import { InviteButtons, JoinedGreeting } from "@/components/WaitlistConfirmed";
+import "@/components/waitlist-confirmed.css";
 
-// Design: You're on the list — mobile
+const PRINTS = [
+  ["/photos/mother-baby.jpg", "A new baby"],
+  ["/photos/wedding-couple.jpg", "The wedding"],
+  ["/photos/graduate.jpg", "Graduation"],
+];
+
+const STEPS = [
+  ["You’re on the list", "Done. Your place is saved."],
+  ["Ncheta opens in your city", "We’ll WhatsApp you that day."],
+  ["Make your first book", "Add your photos, design it, and have it delivered."],
+];
+
+const COLOURS = ["#B2FA63", "#FF7833", "#B2A1FF", "#FFFFFF"];
+
+// Worked out from the number, not at random, so the server and the browser draw the same thing.
+const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
+  left: `${(i * 37) % 100}%`,
+  background: COLOURS[i % COLOURS.length],
+  borderRadius: i % 3 === 0 ? "999px 999px 0 0" : i % 3 === 1 ? "50%" : "0",
+  animationDelay: `${((i * 53) % 90) / 100}s`,
+  "--drift": `${((i * 29) % 120) - 60}px`,
+  "--spin": `${((i * 71) % 720) - 360}deg`,
+}));
+
+// Design: You're on the list. Made wider and livelier than the phone design it came from.
 export default function ScreenConfirmedMobile() {
   return (
-    <AppScreen className="s-confirmedmobile" background="#243838">
-      <section style={{"flex": "1", "padding": "24px 16px 32px", "display": "flex", "flexDirection": "column", "gap": "20px", "color": "#FFFFFF"} as CSSProperties}>
-        <Logo tone="lime" style={{"width": "112px", "height": "30px"}} />
-        <div style={{"display": "flex", "gap": "12px", "alignItems": "flex-end", "marginTop": "8px"} as CSSProperties}>
-          <div aria-hidden={"true"} style={{"position": "relative", "width": "104px", "height": "140px", "borderRadius": "999px 999px 0 0", "background": "#B2FA63"} as CSSProperties}>
-            <div style={{"position": "absolute", "left": "37px", "top": "44px", "width": "30px", "height": "30px", "borderRadius": "50%", "background": "#FF7833"} as CSSProperties} />
-          </div>
-          <div aria-hidden={"true"} style={{"width": "64px", "height": "84px", "background": "#B2A1FF"} as CSSProperties} />
+    <main className="joined">
+      <div className="joined-confetti" aria-hidden="true">
+        {CONFETTI.map((style, i) => <i key={i} style={style as CSSProperties} />)}
+      </div>
+      <div className="joined-wrap">
+        <section className="joined-news">
+          <Logo tone="lime" style={{ width: "112px", height: "30px" }} />
+          <p className="mono" style={{ margin: 0, color: "#C3CCC6" }}>Waitlist · confirmed</p>
+          <JoinedGreeting />
+          <ol className="joined-steps">
+            {STEPS.map(([title, note], i) => (
+              <li key={title} className={i === 0 ? "done" : undefined}>
+                <i aria-hidden="true">{i === 0 ? "✓" : i + 1}</i>
+                <div>
+                  <b>{title}</b>
+                  <span>{note}</span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <div className="joined-prints" aria-hidden="true">
+          {PRINTS.map(([src, caption]) => (
+            <figure key={src}>
+              <img src={src} alt="" />
+              <figcaption>{caption}</figcaption>
+            </figure>
+          ))}
         </div>
-        <p className="mono" style={{"margin": "0", "color": "#C3CCC6"} as CSSProperties}>
-          Waitlist · confirmed
-        </p>
-        <JoinedGreeting />
-      </section>
-      <section style={{"background": "#FFFFFF", "borderRadius": "16px 16px 0 0", "padding": "24px 16px 28px", "display": "flex", "flexDirection": "column", "gap": "14px"} as CSSProperties}>
-        <h2 style={{"margin": "0", "fontSize": "20px", "lineHeight": "26px", "fontWeight": "700"} as CSSProperties}>
-          Know someone with a big day coming?
-        </h2>
-        <p style={{"margin": "0", "fontSize": "15px", "lineHeight": "22px", "color": "#3D4A4A"} as CSSProperties}>
-          Share Ncheta with a friend planning a wedding, a naming ceremony or a graduation.
-        </p>
-        <InviteButtons />
-        <Link href="/" style={{"alignSelf": "center", "fontSize": "15px", "fontWeight": "700", "textUnderlineOffset": "4px", "padding": "8px"} as CSSProperties}>
-          Back to homepage
-        </Link>
-      </section>
-    </AppScreen>
+        <section className="joined-share">
+          <h2>Know someone with a big day coming?</h2>
+          <p>Share Ncheta with a friend planning a wedding, a naming ceremony or a graduation.</p>
+          <InviteButtons />
+          <Link href="/">Back to homepage</Link>
+        </section>
+      </div>
+    </main>
   );
 }

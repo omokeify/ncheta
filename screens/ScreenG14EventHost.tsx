@@ -1,111 +1,91 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { decidePhoto, deleteEvent, takingPhotos } from "@/app/actions/events";
 import { AppScreen } from "@/components/AppScreen";
+import { Header } from "@/components/shop/parts";
+import { dotted, type PhotoState } from "@/lib/events";
 
-// Design: G-14 Host dashboard
-export default function ScreenG14EventHost() {
+type Props = {
+  event: { code: string; name: string; date: string; albumId: string; open: boolean; guestsSee: boolean };
+  guests: number;
+  photos: { id: string; by: string; state: PhotoState }[];
+};
+
+function Decide({ code, photo, state, label, className }: { code: string; photo: string; state: "shown" | "hidden"; label: string; className?: string }) {
+  return (
+    <form action={decidePhoto}>
+      <input type="hidden" name="code" value={code} />
+      <input type="hidden" name="photo" value={photo} />
+      <input type="hidden" name="state" value={state} />
+      <button type="submit" className={className}>{label}</button>
+    </form>
+  );
+}
+
+// Design: G-14 Event dashboard (host)
+export default function ScreenG14EventHost({ event, guests, photos }: Props) {
+  const waiting = photos.filter((p) => p.state === "pending");
+  const decided = photos.filter((p) => p.state !== "pending");
+  const tile = (p: Props["photos"][number], buttons: React.ReactNode) => (
+    <div key={p.id} className={p.state === "hidden" ? "hidden-photo" : undefined}>
+      <img src={`/media/${p.id}?size=thumb`} alt={p.by ? `Photo from ${p.by}` : "Photo"} loading="lazy" />
+      {buttons ? <div className="decide">{buttons}</div> : null}
+    </div>
+  );
   return (
     <AppScreen className="s-g-14" background="#FFFFFF">
-      <header style={{"padding": "16px", "display": "flex", "alignItems": "center", "gap": "12px"} as CSSProperties}>
-        <Link className="back" href="/library" aria-label={"Back"}>
-          <svg width={"22"} height={"22"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"1.75"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"}>
-            <path d={"M15 5l-7 7 7 7"} />
-          </svg>
+      <Header back="/events" title={event.name} sub={`${event.open ? "Taking photos" : "Closed"} · ${dotted(event.date)}`}>
+        <Link className="back" href={`/events/card?e=${event.code}`} aria-label="Show the QR card">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z" /></svg>
         </Link>
-        <div style={{"flex": "1", "minWidth": "0"} as CSSProperties}>
-          <p style={{"margin": "0", "fontSize": "18px", "fontWeight": "700"} as CSSProperties}>
-            {"Ada & Emeka’s Wedding"}
-          </p>
-          <p className="mono" style={{"margin": "2px 0 0", "color": "#5B6767"} as CSSProperties}>
-            Live · 14 Feb 2027
-          </p>
+      </Header>
+      <div className="shop-body">
+        <div className="event-counts">
+          <div><b>{photos.length}</b><span className="mono">Photos</span></div>
+          <div><b>{guests}</b><span className="mono">Guests</span></div>
+          <div><b>{waiting.length}</b><span className="mono">To approve</span></div>
         </div>
-        <Link className="back" href="/events/card" aria-label={"Show QR card"}>
-          <svg width={"22"} height={"22"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"1.75"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"}>
-            <path d={"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"} />
-          </svg>
-        </Link>
-      </header>
-      <div style={{"padding": "0 16px", "display": "flex", "flexDirection": "column", "gap": "14px"} as CSSProperties}>
-        <div className="ag3" style={{"display": "grid", "gap": "8px"} as CSSProperties}>
-          <div style={{"borderRadius": "12px", "background": "#243838", "padding": "12px", "color": "#B2FA63"} as CSSProperties}>
-            <p style={{"margin": "0", "fontSize": "30px", "lineHeight": "1", "fontWeight": "300", "letterSpacing": "-0.04em"} as CSSProperties}>
-              486
-            </p>
-            <p className="mono" style={{"margin": "6px 0 0", "fontSize": "10px", "color": "#C3CCC6"} as CSSProperties}>
-              Photos
-            </p>
-          </div>
-          <div style={{"borderRadius": "12px", "background": "#E3DDFF", "padding": "12px"} as CSSProperties}>
-            <p style={{"margin": "0", "fontSize": "30px", "lineHeight": "1", "fontWeight": "300", "letterSpacing": "-0.04em"} as CSSProperties}>
-              57
-            </p>
-            <p className="mono" style={{"margin": "6px 0 0", "fontSize": "10px"} as CSSProperties}>
-              Guests
-            </p>
-          </div>
-          <div style={{"borderRadius": "12px", "background": "#FFD3BC", "padding": "12px"} as CSSProperties}>
-            <p style={{"margin": "0", "fontSize": "30px", "lineHeight": "1", "fontWeight": "300", "letterSpacing": "-0.04em"} as CSSProperties}>
-              3
-            </p>
-            <p className="mono" style={{"margin": "6px 0 0", "fontSize": "10px"} as CSSProperties}>
-              To approve
-            </p>
-          </div>
-        </div>
-        <div className="row">
-          <h2 className="h2">
-            Waiting for approval
-          </h2>
-          <a href="#" data-todo style={{"fontSize": "14px", "fontWeight": "700"} as CSSProperties}>
-            Show all
-          </a>
-        </div>
-        <div className="ag3" style={{"display": "grid", "gap": "4px"} as CSSProperties}>
-          <div style={{"position": "relative", "aspectRatio": "1", "background": "#FFD3BC", "borderRadius": "4px"} as CSSProperties}>
-            <span style={{"position": "absolute", "left": "4px", "right": "4px", "bottom": "4px", "display": "flex", "gap": "4px"} as CSSProperties}>
-              <span style={{"flex": "1", "height": "26px", "borderRadius": "6px", "background": "#243838", "color": "#B2FA63", "font": "700 11px Space Grotesk, sans-serif", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-                Show
-              </span>
-              <span style={{"flex": "1", "height": "26px", "borderRadius": "6px", "background": "#FFFFFF", "font": "700 11px Space Grotesk, sans-serif", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-                Hide
-              </span>
-            </span>
-          </div>
-          <div style={{"position": "relative", "aspectRatio": "1", "background": "#E3DDFF", "borderRadius": "4px"} as CSSProperties}>
-            <span style={{"position": "absolute", "left": "4px", "right": "4px", "bottom": "4px", "display": "flex", "gap": "4px"} as CSSProperties}>
-              <span style={{"flex": "1", "height": "26px", "borderRadius": "6px", "background": "#243838", "color": "#B2FA63", "font": "700 11px Space Grotesk, sans-serif", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-                Show
-              </span>
-              <span style={{"flex": "1", "height": "26px", "borderRadius": "6px", "background": "#FFFFFF", "font": "700 11px Space Grotesk, sans-serif", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-                Hide
-              </span>
-            </span>
-          </div>
-          <div style={{"position": "relative", "aspectRatio": "1", "background": "#E5FDCB", "borderRadius": "4px"} as CSSProperties}>
-            <span style={{"position": "absolute", "left": "4px", "right": "4px", "bottom": "4px", "display": "flex", "gap": "4px"} as CSSProperties}>
-              <span style={{"flex": "1", "height": "26px", "borderRadius": "6px", "background": "#243838", "color": "#B2FA63", "font": "700 11px Space Grotesk, sans-serif", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-                Show
-              </span>
-              <span style={{"flex": "1", "height": "26px", "borderRadius": "6px", "background": "#FFFFFF", "font": "700 11px Space Grotesk, sans-serif", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-                Hide
-              </span>
-            </span>
-          </div>
-        </div>
-        <div style={{"padding": "14px", "borderRadius": "12px", "background": "#E5FDCB", "display": "flex", "flexDirection": "column", "gap": "6px"} as CSSProperties}>
-          <p style={{"margin": "0", "fontWeight": "700"} as CSSProperties}>
-            486 photos is enough for an 80-page book
-          </p>
-          <p className="p" style={{"fontSize": "14px"} as CSSProperties}>
-            We’ll pick the best, remove blurry ones and duplicates.
-          </p>
-        </div>
+        {waiting.length ? (
+          <>
+            <div className="row">
+              <h2 className="h2">Waiting for approval</h2>
+              <Decide code={event.code} photo="" state="shown" label="Show all" className="text-button" />
+            </div>
+            <div className="shared-grid">
+              {waiting.map((p) => tile(p, (
+                <>
+                  <Decide code={event.code} photo={p.id} state="shown" label="Show" />
+                  <Decide code={event.code} photo={p.id} state="hidden" label="Hide" />
+                </>
+              )))}
+            </div>
+          </>
+        ) : null}
+        {decided.length ? (
+          <>
+            <h2 className="h2">In the album</h2>
+            <div className="shared-grid">
+              {decided.map((p) => tile(p, event.guestsSee ? (
+                p.state === "hidden" ? <Decide code={event.code} photo={p.id} state="shown" label="Show" /> : <Decide code={event.code} photo={p.id} state="hidden" label="Hide" />
+              ) : null))}
+            </div>
+          </>
+        ) : null}
+        {photos.length ? null : <p className="p">No photos yet. Put the table card out and they’ll appear here.</p>}
+        <p className="p small">Guests’ photos are saved in your library and use your storage.</p>
+        <form action={takingPhotos}>
+          <input type="hidden" name="code" value={event.code} />
+          <input type="hidden" name="open" value={event.open ? "no" : "yes"} />
+          <button type="submit" className="text-button">{event.open ? "Stop taking photos" : "Take photos again"}</button>
+        </form>
+        <form action={deleteEvent}>
+          <input type="hidden" name="code" value={event.code} />
+          <button type="submit" className="text-button danger">Delete event</button>
+          <p className="p small">The QR code stops working. The photos and their album stay.</p>
+        </form>
       </div>
-      <div style={{"marginTop": "auto", "padding": "16px 16px 28px", "borderTop": "1px solid #D9DDD6", "display": "flex", "flexDirection": "column", "gap": "10px", "background": "#FFFFFF"} as CSSProperties}>
-        <Link className="cta" href="/create">
-          Make the wedding book
-        </Link>
+      <div className="shop-foot">
+        <Link className="cta2" href={`/library/album?id=${event.albumId}`}>Open the album</Link>
+        <Link className="cta" href="/create">Make a book</Link>
       </div>
     </AppScreen>
   );

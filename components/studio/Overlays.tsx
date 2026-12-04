@@ -3,6 +3,9 @@
 // Add from phone (D-06) and the page-turning preview (D-07).
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { phoneArrivals, phoneLink } from "@/app/actions/events";
+import { phonePath } from "@/lib/events";
 import type { Problem } from "./checks";
 import { Icon } from "./icons";
 import { type Book, type Photo, type TemplateId, CATEGORIES, TEMPLATES, pageCount, warnings } from "./model";
@@ -33,13 +36,54 @@ function Modal({ label, className, onClose, children }: { label: string; classNa
   );
 }
 
-export function PhoneDialog({ onClose }: { onClose: () => void }) {
+export function PhoneDialog({ signedIn, onArrived, onClose }: { signedIn: boolean; onArrived: (ids: string[]) => void; onClose: () => void }) {
+  const [link, setLink] = useState<{ code: string; expires: number } | null>(null);
+  const [round, setRound] = useState(0);
+  const [count, setCount] = useState(0);
+  const [expired, setExpired] = useState(false);
+  const [problem, setProblem] = useState("");
+  const seen = useRef(new Set<string>());
+  // The latest one, without restarting the checks each time the Studio redraws.
+  const arrived = useRef(onArrived);
+  arrived.current = onArrived;
+
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    setLink(null);
+    setExpired(false);
+    setProblem("");
+    phoneLink()
+      .then((made) => live && setLink(made))
+      .catch(() => live && setProblem("We couldn’t make a code. Check your connection and try again."));
+    return () => void (live = false);
+  }, [signedIn, round]);
+
+  useEffect(() => {
+    if (!link) return;
+    const check = async () => {
+      if (Date.now() > link.expires) return setExpired(true);
+      const ids = await phoneArrivals(link.code).catch(() => []);
+      const fresh = ids.filter((id) => !seen.current.has(id));
+      if (!fresh.length) return;
+      fresh.forEach((id) => seen.current.add(id));
+      setCount(seen.current.size);
+      arrived.current(fresh);
+    };
+    const timer = setInterval(check, 3000);
+    return () => clearInterval(timer);
+  }, [link]);
+
   return (
     <Modal label="Add photos from your phone" className="phone-dialog" onClose={onClose}>
       <div className="inner">
         <div className="qrbox">
-          <span role="img" aria-label="QR code placeholder">
-            <Icon name="qr" size={120} />
+          <span>
+            {link && !expired ? (
+              <QRCodeSVG value={new URL(phonePath(link.code), location.origin).href} level="M" size={152} title="QR code that adds photos from your phone" />
+            ) : (
+              <Icon name="qr" size={120} />
+            )}
           </span>
         </div>
         <div className="steps-col">
@@ -49,16 +93,29 @@ export function PhoneDialog({ onClose }: { onClose: () => void }) {
               <Icon name="close" />
             </button>
           </div>
-          <ol>
-            <li>Open your phone camera</li>
-            <li>Scan this code</li>
-            <li>Pick photos from your gallery</li>
-          </ol>
-          <p className="p">They appear here as they upload, and save to your library too. The code works for 15 minutes.</p>
-          <div className="waiting">
-            <i />
-            Phone upload isn’t connected yet. Use “Computer” for now.
-          </div>
+          {signedIn ? (
+            <>
+              <ol>
+                <li>Open your phone camera</li>
+                <li>Scan this code</li>
+                <li>Pick photos from your gallery</li>
+              </ol>
+              <p className="p">They appear here as they upload, and save to your library too. The code works for 15 minutes. Anyone who scans it can add photos, so don’t share it.</p>
+              {problem || expired ? (
+                <>
+                  <p className="p" role="alert">{problem || "That code has expired."}</p>
+                  <button type="button" className="mini dark" onClick={() => setRound(round + 1)}>Make a new code</button>
+                </>
+              ) : (
+                <div className="waiting" role="status">
+                  <i />
+                  {count ? `${count} ${count === 1 ? "photo" : "photos"} added. Keep this open for more.` : link ? "Waiting for your phone…" : "Making your code…"}
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="p">Log in to add photos from your phone, so there’s a library to keep them in.</p>
+          )}
         </div>
       </div>
     </Modal>

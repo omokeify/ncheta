@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Screen from "@/screens/ScreenG12GuestUpload";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Guest upload (no app)" };
-
+// Guests use the event's own link, /e/<code>.
 export default function Page() {
-  return <Screen />;
+  redirect("/events");
 }

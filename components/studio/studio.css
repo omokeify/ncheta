@@ -405,7 +405,7 @@
 .phone-dialog::backdrop { background: rgba(0,0,0,.5); }
 .phone-dialog .inner { display: flex; gap: 28px; padding: 32px; }
 .phone-dialog .qrbox { width: 200px; height: 200px; flex: none; display: grid; place-items: center; border-radius: 16px; background: #B2FA63; }
-.phone-dialog .qrbox span { width: 160px; height: 160px; display: grid; place-items: center; background: #fff; opacity: .5; }
+.phone-dialog .qrbox span { width: 160px; height: 160px; display: grid; place-items: center; background: #fff; }
 .phone-dialog .steps-col { display: flex; flex-direction: column; gap: 12px; }
 .phone-dialog .h2 { font-size: 22px; }
 .phone-dialog .bare { background: none; border: 0; padding: 4px; }

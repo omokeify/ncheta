@@ -5,6 +5,7 @@ import { deleteAllCards } from "./cards";
 import { data } from "./data";
 import { deletePhotos } from "./library";
 import { leaveAll } from "./shares";
+import { removeEvents } from "./events";
 import { addresses, cancelOrder, ordersFor, printedBooks } from "./shop/orders";
 import { store } from "./shop/store";
 
@@ -27,6 +28,8 @@ export async function closeAccount(ownerId: string) {
   }
   await deleteAllCards(ownerId);
   await leaveAll(ownerId);
+  await removeEvents(ownerId);
+  for (const h of await store().list<{ code: string }>("handoffs", ownerId)) await store().remove("handoffs", h.code);
   await deletePhotos(ownerId, (await data().photoRecords(ownerId)).map((p) => p.id));
   for (const album of await data().albums(ownerId)) await data().deleteAlbum(ownerId, album.id);
   for (const book of await data().bookRecords(ownerId)) await data().removeBook(ownerId, book.id);

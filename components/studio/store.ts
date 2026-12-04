@@ -277,7 +277,10 @@ export function useAccountPhotos(first: Photo[]) {
     return { each, ids: each.flatMap((id) => id ?? []), kept: true };
   }, []);
 
-  return { photos, add };
+  /** For photos that arrived some other way, such as from a phone. */
+  const refresh = useCallback(async () => setPhotos(await myStudioPhotos()), []);
+
+  return { photos, add, refresh };
 }
 
 /** Photos added on this computer by someone who is not logged in. */

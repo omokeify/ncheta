@@ -962,7 +962,16 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
         </main>
       </div>
 
-      {overlay === "phone" ? <PhoneDialog onClose={() => setOverlay(null)} /> : null}
+      {overlay === "phone" ? (
+        <PhoneDialog
+          signedIn={!!account}
+          onArrived={async (ids) => {
+            await mine.refresh();
+            commit("Added photos", (b) => ({ ...b, photoIds: [...ids.filter((id) => !b.photoIds.includes(id)), ...b.photoIds] }));
+          }}
+          onClose={() => setOverlay(null)}
+        />
+      ) : null}
       {overlay === "new" ? (
         <NewBookDialog current={book.template} keeps={!!account} onClose={() => setOverlay(null)} onStart={startBook} />
       ) : null}

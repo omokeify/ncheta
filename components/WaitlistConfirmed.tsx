@@ -16,7 +16,9 @@ export function JoinedGreeting() {
       // Storage blocked: the page still says they're on the list.
     }
   }, []);
-  const first = joined?.name.split(/\s+/)[0];
+  const word = joined?.name.split(/\s+/)[0];
+  // Typed in a hurry, names often arrive without their capital.
+  const first = word && word[0].toUpperCase() + word.slice(1);
 
   return (
     <>
@@ -54,7 +56,7 @@ export function InviteButtons({ style }: { style?: CSSProperties }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14, ...style }}>
       <Button variant="primary" size="lg" full onClick={share}>Share on WhatsApp</Button>
       <Button variant="secondary" size="lg" full onClick={copy}>Copy invite link</Button>
-      <p role="status" style={{ margin: 0, fontSize: 14, textAlign: "center", color: "#3D4A4A", overflowWrap: "anywhere" }}>{copied}</p>
+      <p role="status" style={{ margin: 0, minHeight: 0, fontSize: 14, textAlign: "center", color: "#3D4A4A", overflowWrap: "anywhere" }}>{copied}</p>
     </div>
   );
 }

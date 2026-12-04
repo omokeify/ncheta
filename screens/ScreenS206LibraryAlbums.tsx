@@ -52,6 +52,7 @@ export default function ScreenS206LibraryAlbums({ photos, albums, used, unread }
         <AddPhotos />
         {/* On a wide screen /design opens the Studio. */}
         <Link href="/design" className="cta2">Make a book</Link>
+        <Link href="/events" className="cta2">Event QR codes</Link>
       </div>
       <div className="ag2" style={{ padding: "16px 16px 24px", display: "grid", gap: "16px 12px" }}>
         <AlbumCard href="/library/date" name="All photos" photos={photos} />

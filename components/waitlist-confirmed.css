@@ -1,0 +1,66 @@
+/* The "you're on the list" page: one column on a phone, two on a wide screen. */
+.joined { min-height: 100vh; min-height: 100dvh; background: #243838; color: #FFFFFF; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+.joined-wrap { flex: 1; width: 100%; max-width: 1160px; margin: 0 auto; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "news" "prints" "share"; align-content: start; gap: 28px; }
+
+.joined-news { grid-area: news; padding: 24px 16px 0; display: flex; flex-direction: column; gap: 18px; }
+
+.joined-steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.joined-steps li { position: relative; display: flex; gap: 14px; padding-bottom: 18px; }
+.joined-steps li:last-child { padding-bottom: 0; }
+.joined-steps li::before { content: ""; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: #3A5050; }
+.joined-steps li:last-child::before { display: none; }
+.joined-steps i { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #5A7070; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font: 700 12px/1 "Space Mono", monospace; color: #C3CCC6; }
+.joined-steps li.done i { border: 0; background: #B2FA63; color: #000000; }
+.joined-steps b { display: block; font-size: 15px; line-height: 28px; }
+.joined-steps span { display: block; font-size: 14px; line-height: 20px; color: #C3CCC6; }
+
+/* Three prints, fanned. */
+.joined-prints { grid-area: prints; position: relative; height: 230px; width: min(100%, 420px); margin: 0 auto; }
+.joined-prints figure { position: absolute; top: 18px; width: 38%; margin: 0; padding: 7px 7px 0; background: #FFFFFF; border-radius: 4px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35); transform: rotate(var(--turn)); }
+.joined-prints img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.joined-prints figcaption { padding: 6px 0 7px; text-align: center; color: #000000; font: 400 10px/1.2 "Space Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.joined-prints figure:nth-child(1) { left: 4%; --turn: -9deg; }
+.joined-prints figure:nth-child(2) { left: 31%; top: 0; --turn: 2deg; z-index: 1; }
+.joined-prints figure:nth-child(3) { right: 4%; --turn: 10deg; }
+
+.joined-share { grid-area: share; background: #FFFFFF; color: #000000; border-radius: 20px 20px 0 0; padding: 24px 16px 28px; display: flex; flex-direction: column; gap: 14px; }
+.joined-share h2 { margin: 0; font-size: 20px; line-height: 26px; }
+.joined-share p { margin: 0; font-size: 15px; line-height: 22px; color: #3D4A4A; }
+.joined-share a { align-self: center; padding: 8px; font-size: 15px; font-weight: 700; text-underline-offset: 4px; color: #000000; }
+
+@media (min-width: 960px) {
+  .joined-wrap { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); grid-template-areas: "news prints" "news share"; align-content: center; column-gap: 72px; row-gap: 36px; padding: 48px 40px; }
+  .joined-news { padding: 0; align-self: center; gap: 22px; }
+  .joined-news h1 { font-size: 62px !important; line-height: 62px !important; }
+  .joined-news > p { max-width: 520px; }
+  .joined-prints { height: 300px; width: 100%; max-width: 480px; }
+  .joined-share { border-radius: 20px; padding: 28px; width: 100%; max-width: 480px; margin: 0 auto; box-sizing: border-box; }
+}
+
+/* Confetti: pieces of the brand's own shapes, thrown once. */
+.joined-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.joined-confetti i { position: absolute; top: -24px; width: 10px; height: 16px; opacity: 0; }
+
+/* Everything above is the finished picture. Movement is only added for people who haven't turned it off. */
+@media (prefers-reduced-motion: no-preference) {
+  .joined-news > *, .joined-share { animation: joined-up 0.6s ease-out both; }
+  .joined-news > :nth-child(2) { animation-delay: 0.1s; }
+  .joined-news > :nth-child(3) { animation-delay: 0.2s; }
+  .joined-news > :nth-child(4) { animation-delay: 0.3s; }
+  .joined-news > :nth-child(5) { animation-delay: 0.4s; }
+  .joined-share { animation-delay: 0.6s; }
+  .joined-prints figure { animation: joined-deal 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.15) both, joined-float 6s ease-in-out 1.4s infinite; }
+  .joined-prints figure:nth-child(1) { animation-delay: 0.35s, 1.6s; }
+  .joined-prints figure:nth-child(2) { animation-delay: 0.5s, 2.4s; }
+  .joined-prints figure:nth-child(3) { animation-delay: 0.65s, 2s; }
+  .joined-confetti i { animation: joined-fall 2.6s cubic-bezier(0.3, 0.4, 0.6, 1) forwards; }
+}
+
+@keyframes joined-up { from { opacity: 0; transform: translateY(18px); } }
+@keyframes joined-deal { from { opacity: 0; translate: 0 -60px; rotate: -14deg; } }
+@keyframes joined-float { 50% { translate: 0 -8px; } }
+@keyframes joined-fall {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift), 105vh) rotate(var(--spin)); }
+}

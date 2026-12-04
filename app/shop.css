@@ -173,7 +173,7 @@ label.choice { display: flex; gap: 14px; align-items: flex-start; padding: 14px 
 .member > span:last-child { display: flex; flex-direction: column; }
 .avatar.small { width: 36px; height: 36px; font-size: 14px; flex: none; }
 .shared-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.shared-grid div { position: relative; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: #F2F4EF; }
+.shared-grid > div { position: relative; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: #F2F4EF; }
 .shared-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .shared-grid span { position: absolute; right: 6px; bottom: 4px; color: #FFFFFF; text-shadow: 0 1px 3px #000; }
 
@@ -183,3 +183,26 @@ label.choice { display: flex; gap: 14px; align-items: flex-start; padding: 14px 
 .offline-card { margin: 8px 16px 0; padding: 14px 16px; border-radius: 12px; background: #000000; color: #FFFFFF; display: flex; gap: 12px; align-items: flex-start; }
 .offline-card p { margin: 0; font-size: 14px; line-height: 20px; }
 .offline-card p + p { margin-top: 4px; color: #C3CCC6; }
+
+/* Events: the guest's page, the host's counts and the card for the tables. */
+.event-top { padding: 16px; background: #243838; }
+.event-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.event-counts div { border-radius: 12px; padding: 12px; background: #E3DDFF; display: flex; flex-direction: column; gap: 6px; }
+.event-counts div:first-child { background: #243838; color: #B2FA63; }
+.event-counts div:last-child { background: #FFD3BC; }
+.event-counts b { font-size: 30px; line-height: 1; font-weight: 300; }
+.shared-grid .decide { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; gap: 4px; }
+.shared-grid .decide form { flex: 1; }
+.shared-grid .decide button { width: 100%; height: 28px; border: 0; border-radius: 6px; background: #243838; color: #B2FA63; font: 700 11px inherit; cursor: pointer; }
+.shared-grid .decide form + form button { background: #FFFFFF; color: #000000; }
+.shared-grid .hidden-photo img { opacity: 0.35; }
+.table-card { max-width: 420px; width: 100%; margin: 0 auto; padding: 28px; box-sizing: border-box; border: 1px solid #D9DDD6; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.table-card p { margin: 0; }
+.table-card .title { font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: -0.04em; overflow-wrap: anywhere; }
+.table-card .frame { width: 220px; height: 220px; border-radius: 16px; background: #B2FA63; display: flex; align-items: center; justify-content: center; }
+.table-card .how { color: #3D4A4A; }
+.table-card .link { text-transform: none; overflow-wrap: anywhere; color: #5B6767; }
+@media print {
+  .no-print, .offline-banner, .toast { display: none !important; }
+  .table-card { border: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

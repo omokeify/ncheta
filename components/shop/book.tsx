@@ -116,9 +116,7 @@ export function BookQR({ url }: { url: string }) {
   );
 }
 
-type Detector = { detect: (source: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
-
-/** Reads a book's QR code with the camera, where the browser can. */
+/** Reads a book's QR code with the camera. */
 export function Scanner() {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
@@ -127,47 +125,43 @@ export function Scanner() {
 
   useEffect(() => {
     if (!on) return;
-    const Reader = (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detector }).BarcodeDetector;
-    if (!Reader || !navigator.mediaDevices?.getUserMedia) {
-      setNote("This browser can’t scan here. Use your phone’s camera app, or type the book ID.");
-      setOn(false);
-      return;
-    }
-    let stream: MediaStream | null = null;
-    let timer: number | undefined;
+    let scanner: { destroy: () => void } | null = null;
     let stopped = false;
     (async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        if (stopped) return stream.getTracks().forEach((t) => t.stop());
-        const el = video.current!;
-        el.srcObject = stream;
-        await el.play();
-        const reader = new Reader({ formats: ["qr_code"] });
-        const look = async () => {
-          const found = await reader.detect(el).catch(() => []);
-          const code = found.map((f) => parseBookCode(f.rawValue)).find(Boolean);
-          if (stopped) return;
-          if (code) return router.push(`/book?code=${code}`);
-          timer = window.setTimeout(look, 300);
-        };
-        look();
+        // Loaded only when asked for: it carries its own decoder, for browsers without one.
+        const { default: QrScanner } = await import("qr-scanner");
+        if (stopped) return;
+        const reader = new QrScanner(
+          video.current!,
+          ({ data }) => {
+            const code = parseBookCode(data);
+            if (!code || stopped) return setNote("That isn’t a book’s QR code.");
+            stopped = true;
+            reader.destroy();
+            router.push(`/book?code=${code}`);
+          },
+          { returnDetailedScanResult: true, preferredCamera: "environment" },
+        );
+        scanner = reader;
+        await reader.start();
+        if (stopped) reader.destroy();
       } catch {
-        setNote("We couldn’t open the camera. Type the book ID instead.");
+        if (stopped) return;
+        setNote("We couldn’t open the camera. Use your phone’s camera app, or type the book ID.");
         setOn(false);
       }
     })();
     return () => {
       stopped = true;
-      clearTimeout(timer);
-      stream?.getTracks().forEach((t) => t.stop());
+      scanner?.destroy();
     };
   }, [on, router]);
 
   return (
     <div className="scanner">
       {on ? <video ref={video} muted playsInline /> : <button type="button" className="ctal" onClick={() => setOn(true)}>Scan with camera</button>}
-      <p className="mono">{note}</p>
+      <p className="mono" role="status">{note}</p>
     </div>
   );
 }

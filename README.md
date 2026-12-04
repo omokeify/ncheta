@@ -32,8 +32,8 @@ computer, cropping and photo looks, filling empty spaces, 48 templates, 70 layou
 patterns, an Elements tab (search, recently used, shapes, lines, photo frames, stickers and page
 marks), fonts, starting a new book, text, undo and history, adding and
 reordering pages, and a page-turning preview. It keeps one book in this browser only. The photo
-library is stand-in stock photos, and the QR codes and book ID on pages are placeholders.
-Adding photos from a phone and the order total are not connected. The code is in
+library is stand-in stock photos, and the QR codes and book ID on pages are placeholders until the book is
+ordered. “From phone” works when logged in. The order total is not shown. The code is in
 `components/studio/`.
 
 Elements can be clicked or dragged onto a page. A picked item can be copied and pasted (Ctrl+C,
@@ -164,6 +164,16 @@ and one voice note of up to a minute. Share it by link, QR image or WhatsApp; th
   It works only in a production build, and uploads still need Ncheta to stay open.
 - Not yet run against real Supabase and R2.
 
+### Event QR codes, phone upload and scanning
+
+- `/events`: create an event, print its table card, and guests who scan it add photos at `/e/<code>` with no
+  account. Photos go into an album in the host's library and use the host's space. The host can approve or hide
+  them, stop taking photos, or delete the event. Each guest can add 100 photos and an event holds 2,000,
+  25 MB each. There is no rate limit: add a firewall rule for `/api/drop` before promoting it.
+- Studio “From phone” shows a QR code, good for 15 minutes, that opens `/p/<code>`.
+- QR codes are drawn with `qrcode.react` and read in “Find a book” with `qr-scanner`.
+- A phone can't reach `localhost`, so try the codes on a deployed site. Not yet run against real Supabase and R2.
+
 ### Print files
 
 For a paid order, staff open `cover.pdf` and `pages.pdf` from the order in `/admin` and choose
@@ -201,7 +211,7 @@ sits slightly to the side, on screen and in print.
 - Square page shapes: the designers draw 28 × 21 cm pages, so only that size can be ordered.
 - Template upload in the console. Templates can be switched on and off.
 - Sending print files to the printer again from an order.
-- Events, recap, gifts, family tree and WhatsApp upload. Their screens are still the design's samples
+- Recap, gifts, family tree, WhatsApp upload and the other growth screens (G-20 to G-31). Their screens are still the design's samples
   (listed at `/screens`).
 
 **Before any public deployment:**

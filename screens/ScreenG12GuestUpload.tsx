@@ -1,78 +1,55 @@
-import Link from "next/link";
-import type { CSSProperties } from "react";
-import { Logo } from "@/components/Logo";
-import { AppScreen } from "@/components/AppScreen";
-import { TextField } from "@/components/ds";
+"use client";
 
-// Design: G-12 Guest upload (no app)
-export default function ScreenG12GuestUpload() {
+import { useState } from "react";
+import Link from "next/link";
+import { DropPhotos, useDrop } from "@/components/events/DropPhotos";
+import { AppScreen } from "@/components/AppScreen";
+import { Logo } from "@/components/Logo";
+import { eventMedia } from "@/lib/events";
+import ScreenG13GuestDone from "./ScreenG13GuestDone";
+
+type Props = {
+  code: string;
+  name: string;
+  /** The photos guests may see; empty when they only add. */
+  photos: string[];
+  guestsSee: boolean;
+  approve: boolean;
+};
+
+// Design: G-12 Guest upload (no app), then G-13 once the photos are in
+export default function ScreenG12GuestUpload({ code, name, photos, guestsSee, approve }: Props) {
+  const [guest, setGuest] = useState("");
+  const [adding, setAdding] = useState(true);
+  const drop = useDrop("e", code);
+  const finished = drop.done > 0 && !drop.busy && !drop.failed.length;
+
+  if (finished && !adding) {
+    return <ScreenG13GuestDone guest={guest} event={name} count={drop.done} waiting={approve && guestsSee} onMore={() => setAdding(true)} />;
+  }
   return (
     <AppScreen className="s-g-12" background="#FFFFFF">
-      <div style={{"padding": "16px", "display": "flex", "justifyContent": "space-between", "alignItems": "center", "background": "#243838"} as CSSProperties}>
-        <Logo tone="lime" style={{"width": "112px", "height": "30px"}} />
-        <span className="mono" style={{"color": "#C3CCC6"} as CSSProperties}>
-          ncheta.com/e/[code]
-        </span>
+      <div className="event-top">
+        <Logo tone="lime" style={{ width: "112px", height: "30px" }} />
       </div>
-      <div style={{"padding": "20px 16px 0", "display": "flex", "flexDirection": "column", "gap": "8px"} as CSSProperties}>
-        <p className="mono" style={{"margin": "0", "color": "#3D4A4A"} as CSSProperties}>
-          You’re at
-        </p>
-        <h1 className="h1" style={{"fontSize": "32px"} as CSSProperties}>
-          {"Ada & Emeka’s Wedding"}
-        </h1>
-        <p className="p">
-          Add the photos you took today. The couple will keep them in their wedding album.
-        </p>
-      </div>
-      <div style={{"padding": "16px 16px 0", "display": "flex", "flexDirection": "column", "gap": "12px"} as CSSProperties}>
-        <TextField label={"Your name (optional)"} placeholder={"So they know who took it"} />
-        <div className="ag3" style={{"display": "grid", "gap": "4px"} as CSSProperties}>
-          <div style={{"position": "relative", "aspectRatio": "1", "background": "#FFD3BC", "borderRadius": "4px"} as CSSProperties}>
-            <span style={{"position": "absolute", "right": "6px", "top": "6px", "width": "24px", "height": "24px", "borderRadius": "50%", "background": "#243838", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-              <svg width={"14"} height={"14"} viewBox={"0 0 24 24"} fill={"none"} stroke={"#B2FA63"} strokeWidth={"2.5"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"}>
-                <path d={"M5 12.5l4.5 4.5L19 7.5"} />
-              </svg>
-            </span>
-          </div>
-          <div style={{"position": "relative", "aspectRatio": "1", "background": "#E3DDFF", "borderRadius": "4px"} as CSSProperties}>
-            <span style={{"position": "absolute", "right": "6px", "top": "6px", "width": "24px", "height": "24px", "borderRadius": "50%", "background": "#243838", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-              <svg width={"14"} height={"14"} viewBox={"0 0 24 24"} fill={"none"} stroke={"#B2FA63"} strokeWidth={"2.5"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"}>
-                <path d={"M5 12.5l4.5 4.5L19 7.5"} />
-              </svg>
-            </span>
-          </div>
-          <div style={{"position": "relative", "aspectRatio": "1", "background": "#E5FDCB", "borderRadius": "4px"} as CSSProperties}>
-            <span style={{"position": "absolute", "right": "6px", "top": "6px", "width": "24px", "height": "24px", "borderRadius": "50%", "background": "#243838", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-              <svg width={"14"} height={"14"} viewBox={"0 0 24 24"} fill={"none"} stroke={"#B2FA63"} strokeWidth={"2.5"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"}>
-                <path d={"M5 12.5l4.5 4.5L19 7.5"} />
-              </svg>
-            </span>
-          </div>
-          <div style={{"position": "relative", "aspectRatio": "1", "background": "#243838", "borderRadius": "4px"} as CSSProperties}>
-            <span style={{"position": "absolute", "right": "6px", "top": "6px", "width": "24px", "height": "24px", "borderRadius": "50%", "border": "2px solid #FFFFFF", "background": "rgba(0,0,0,.2)", "boxSizing": "border-box"} as CSSProperties} />
-          </div>
-          <div style={{"position": "relative", "aspectRatio": "1", "background": "#B2A1FF", "borderRadius": "4px"} as CSSProperties}>
-            <span style={{"position": "absolute", "right": "6px", "top": "6px", "width": "24px", "height": "24px", "borderRadius": "50%", "border": "2px solid #FFFFFF", "background": "rgba(0,0,0,.2)", "boxSizing": "border-box"} as CSSProperties} />
-          </div>
-          <div style={{"position": "relative", "aspectRatio": "1", "background": "#FF7833", "borderRadius": "4px"} as CSSProperties}>
-            <span style={{"position": "absolute", "right": "6px", "top": "6px", "width": "24px", "height": "24px", "borderRadius": "50%", "border": "2px solid #FFFFFF", "background": "rgba(0,0,0,.2)", "boxSizing": "border-box"} as CSSProperties} />
-          </div>
-        </div>
-        <p className="mono" style={{"margin": "0", "color": "#5B6767"} as CSSProperties}>
-          3 of 6 uploaded
-        </p>
-      </div>
-      <div style={{"marginTop": "auto", "padding": "16px 16px 28px", "borderTop": "1px solid #D9DDD6", "display": "flex", "flexDirection": "column", "gap": "10px", "background": "#FFFFFF"} as CSSProperties}>
-        <Link className="cta" href="/events/done">
-          Add photos
-        </Link>
-        <p className="mono" style={{"margin": "0", "textAlign": "center", "color": "#5B6767"} as CSSProperties}>
-          {"By adding photos you agree to the "}
-          <Link href="/terms" style={{"color": "#5B6767"} as CSSProperties}>
-            terms
-          </Link>
-        </p>
+      <div className="shop-body">
+        <p className="mono">You’re at</p>
+        <h1 className="h1" style={{ fontSize: 32 }}>{name}</h1>
+        <p className="p">Add the photos you took today. They’ll be kept in the event’s album.</p>
+        <label className="shop-field">Your name (optional)<input value={guest} maxLength={40} onChange={(e) => setGuest(e.target.value)} placeholder="So they know who took it" /></label>
+        <DropPhotos drop={drop} name={guest} />
+        {finished ? <button type="button" className="cta2" onClick={() => setAdding(false)}>I’m done</button> : null}
+        {photos.length ? (
+          <>
+            <h2 className="h2">The album so far</h2>
+            <div className="shared-grid">
+              {photos.map((id, i) => (
+                <div key={id}><img src={eventMedia(code, id)} alt={`Photo ${i + 1}`} loading="lazy" /></div>
+              ))}
+            </div>
+          </>
+        ) : null}
+        <p className="mono centre">By adding photos you agree to the <Link href="/terms">terms</Link></p>
       </div>
     </AppScreen>
   );
