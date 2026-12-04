@@ -1,15 +1,9 @@
 import { emailReady, sendEmail } from "@/lib/server/email";
+import { waitlist } from "@/lib/server/mail/templates";
 import { normalisePhone, validateWaitlist, type WaitlistInput } from "@/lib/waitlist";
 import { saveSignup } from "@/lib/waitlist-store";
 
 const unavailable = () => Response.json({ error: "We couldn’t save your sign-up. Please try again later." }, { status: 503 });
-
-// Nothing the person typed goes into the email, so the form can't be used to send others a message.
-const WELCOME = `You’re on the Ncheta waitlist.
-
-We’ll WhatsApp you the day Ncheta opens in your city.
-
-If you didn’t sign up, you can ignore this email.`;
 
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as (Partial<WaitlistInput> & { website?: unknown }) | null;
@@ -42,6 +36,6 @@ export async function POST(request: Request) {
     return unavailable();
   }
   // Only a new sign-up is emailed. Signing up again answers the same way, so it doesn't reveal who is on the list.
-  const emailed = added ? await sendEmail(email, "You’re on the Ncheta waitlist", WELCOME) : emailReady;
+  const emailed = added ? await sendEmail(email, waitlist()) : emailReady;
   return Response.json({ ok: true, emailed }, { status: 201 });
 }

@@ -226,6 +226,12 @@ sits slightly to the side, on screen and in print.
   hidden bot trap, and a Vercel firewall rule limits `POST /api/waitlist` to 10 a minute per address.
 - With those two email settings, log-in codes sent to an email address also go through Resend, at
   most 5 an hour per address.
+- Every email uses the design file's "Emails" page: the shell and blocks are in
+  `lib/server/mail/layout.ts`, the wording in `lib/server/mail/templates.ts`, and its two pictures in
+  `public/email/`. Links and pictures use `NCHETA_SITE_URL` (or Vercel's production address). Set
+  `NCHETA_REPLY_TO` only if someone reads replies; the emails then say so. Built so far: waitlist,
+  log-in and add-email codes, staff invite, order updates, storage warning and team messages. The
+  rest of that page waits for the features that would send them.
 - `/v3` is homepage design B, kept for comparison with `/`. Remove whichever is not chosen.
 - `/screens` has no access control.
 - Contact details and legal text are the design's placeholders, and the returns policy is a draft.

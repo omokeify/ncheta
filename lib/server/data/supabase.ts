@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import type { User } from "@/lib/library";
 import { UserError, supabaseConfig } from "../config";
 import { emailReady, sendEmail } from "../email";
+import { addEmailCode, signInCode } from "../mail/templates";
 import { store } from "../shop/store";
 import type { BookRecord, Data, PhotoRecord } from "./types";
 
@@ -105,10 +106,7 @@ async function emailCode(email: string) {
     console.error("[ncheta] could not make a code:", error.message);
     throw new UserError(NOT_SENT, 502);
   }
-  const text = `Your Ncheta log-in code is ${data.properties.email_otp}
-
-If you didn’t ask for it, you can ignore this email.`;
-  if (!(await sendEmail(email, "Your Ncheta log-in code", text))) throw new UserError(NOT_SENT, 502);
+  if (!(await sendEmail(email, signInCode(data.properties.email_otp)))) throw new UserError(NOT_SENT, 502);
 }
 
 /* Adding an email to an account. Supabase can't make this code for someone who has no email yet, so we do. */
@@ -131,10 +129,7 @@ async function emailLinkCode(userId: string, email: string) {
   await allowSend(email);
   const code = String(randomInt(1_000_000)).padStart(6, "0");
   await store().update<LinkCode>("codes", `link:${userId}`, () => ({ email, hash: hashCode(userId, code), expires: Date.now() + 600_000, tries: 0 }), userId);
-  const text = `Your code to add this email to your Ncheta account is ${code}
-
-It works for 10 minutes. If you didn’t ask for it, you can ignore this email.`;
-  if (!(await sendEmail(email, "Add this email to your Ncheta account", text))) throw new UserError(NOT_SENT, 502);
+  if (!(await sendEmail(email, addEmailCode(code)))) throw new UserError(NOT_SENT, 502);
 }
 
 async function confirmEmailLink(userId: string, email: string, code: string) {

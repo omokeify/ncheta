@@ -9,6 +9,7 @@ import {
 } from "@/lib/shop";
 import { getBook } from "../books";
 import { UserError } from "../config";
+import { orderUpdate } from "../mail/templates";
 import { notify } from "./notify";
 import { prices, zones } from "./settings";
 import { store } from "./store";
@@ -165,6 +166,9 @@ const move = (order: Order, status: Status): Order => ({ ...order, status, event
 
 const link = (id: string) => `/order/status?order=${id}`;
 
+/** The designed email for where the order now stands, with the delivery time its zone promises. */
+const orderMail = (order: Order) => async () => orderUpdate(order, (await zones()).find((z) => z.name === order.zone)?.days);
+
 /** Only call once the payment provider has confirmed the money. Safe to call twice. */
 export async function markPaid(id: string, reference: string) {
   let first = false;
@@ -183,7 +187,7 @@ export async function markPaid(id: string, reference: string) {
     return null;
   });
   if (first && order) {
-    await notify(order.ownerId, "Payment received", `Order ${order.id}: ${order.title} is paid. We’ll send it to print.`, link(order.id), order.email);
+    await notify(order.ownerId, "Payment received", `Order ${order.id}: ${order.title} is paid. We’ll send it to print.`, link(order.id), order.email, orderMail(order));
   }
 }
 
@@ -205,7 +209,7 @@ export async function cancelOrder(ownerId: string, id: string) {
     return { ...move(o, "cancelled"), refundDue: o.status !== "pending_payment" || o.refundDue };
   });
   if (!order) throw new UserError("This order can’t be cancelled any more.", 409);
-  await notify(ownerId, "Order cancelled", `Order ${order.id} was cancelled.${order.refundDue ? " We’ll refund your payment." : ""}`, link(order.id), order.email);
+  await notify(ownerId, "Order cancelled", `Order ${order.id} was cancelled.${order.refundDue ? " We’ll refund your payment." : ""}`, link(order.id), order.email, orderMail(order));
   return order;
 }
 
@@ -232,7 +236,7 @@ const NEWS: Partial<Record<Status, string>> = {
 export async function advance(id: string, to: Status) {
   const order = await change(id, (o) => (nextStatus(o.status) === to ? move(o, to) : null));
   if (!order) throw new UserError(`This order can’t be moved to “${STATUS[to]?.label ?? to}”.`, 409);
-  await notify(order.ownerId, STATUS[to].label, `Order ${order.id}: ${order.title} ${NEWS[to]}.`, link(order.id), order.email);
+  await notify(order.ownerId, STATUS[to].label, `Order ${order.id}: ${order.title} ${NEWS[to]}.`, link(order.id), order.email, orderMail(order));
 }
 
 /** For staff, once the money has been sent back by hand. */

@@ -4,6 +4,7 @@ import { ACCEPTED, MAX_IMAGE_BYTES, MAX_THUMB_BYTES, MAX_VIDEO_BYTES, QUOTA_BYTE
 import { UserError, storageReady } from "./config";
 import { forgetPhotos } from "./cards";
 import { currentUser, data, type PhotoRecord } from "./data";
+import { storageNearlyFull } from "./mail/templates";
 import { notify } from "./shop/notify";
 import { removeFiles, storedSize, uploadUrl } from "./storage";
 
@@ -95,7 +96,8 @@ async function warnWhenNearlyFull(ownerId: string, added: number) {
   if (used < mark || used - added >= mark) return;
   // The person uploading may be a guest of a shared album, who mustn't be sent the owner's notice.
   const user = await currentUser();
-  await notify(ownerId, "Storage", "You’ve used 80% of your free storage.", "/account", user?.id === ownerId ? user.email : null);
+  await notify(ownerId, "Storage", "You’ve used 80% of your free storage.", "/account", user?.id === ownerId ? user.email : null,
+    () => storageNearlyFull(used, QUOTA_BYTES));
 }
 
 export async function deletePhotos(ownerId: string, ids: string[]) {

@@ -3,15 +3,18 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { Notification } from "@/lib/shop";
 import { sendEmail } from "../email";
+import type { Email } from "../mail/layout";
+import { message } from "../mail/templates";
 import { sendWhatsApp } from "../whatsapp";
 import { prefs } from "./prefs";
 import { store } from "./store";
 
-export async function notify(ownerId: string, title: string, text: string, href: string, email?: string | null) {
+/** `mail` builds the designed email for this event; without it the title and text go in a plain shell. */
+export async function notify(ownerId: string, title: string, text: string, href: string, email?: string | null, mail?: () => Email | Promise<Email>) {
   const note: Notification = { id: randomUUID(), title, text, href, at: new Date().toISOString(), read: false };
   await store().update("notifications", note.id, () => note, ownerId);
   // The note is saved; a copy that can't be sent must not fail whatever caused it.
-  await copyOut(ownerId, note, email).catch((error) => console.error("[ncheta]", error));
+  await copyOut(ownerId, note, email, mail).catch((error) => console.error("[ncheta]", error));
 }
 
 /**
@@ -25,11 +28,11 @@ export async function tally(ownerId: string, id: string, add: number, write: (to
   }, ownerId);
 }
 
-async function copyOut(ownerId: string, note: Notification, email?: string | null) {
+async function copyOut(ownerId: string, note: Notification, email?: string | null, mail?: () => Email | Promise<Email>) {
   const wants = await prefs(ownerId);
   const site = process.env.NCHETA_SITE_URL?.replace(/\/$/, "");
   const link = site ? ` ${site}${note.href}` : "";
-  if (wants.email && email) await sendEmail(email, `Ncheta: ${note.title}`, `${note.text}${link}\n\nYou can turn these emails off in your account.`);
+  if (wants.email && email) await sendEmail(email, mail ? await mail() : message(note.title, note.text, note.href));
   if (wants.whatsapp && wants.whatsappPhone) await sendWhatsApp(wants.whatsappPhone, `${note.text}${link}`);
 }
 

@@ -9,6 +9,7 @@ import { TEMPLATES, type TemplateId } from "@/components/studio/model";
 import { UserError } from "@/lib/server/config";
 import { data } from "@/lib/server/data";
 import { sendEmail } from "@/lib/server/email";
+import { staffInvite } from "@/lib/server/mail/templates";
 import { notify } from "@/lib/server/shop/notify";
 import { advance, anyOrder, clearRefund } from "@/lib/server/shop/orders";
 import { addNote } from "@/lib/server/shop/notes";
@@ -186,16 +187,7 @@ export async function invite(_: AdminState, form: FormData) {
     if (!(role in ROLES)) throw new UserError("Choose a role.");
     if (target.value === by.email) throw new UserError("Ask another owner to change your own access.");
     await inviteStaff(target.value, name, role);
-    const site = process.env.NCHETA_SITE_URL?.replace(/\/$/, "");
-    const sent = await sendEmail(
-      target.value,
-      "You’ve been added to the Ncheta team console",
-      `${by.name} added you to the Ncheta team console as ${ROLES[role]}.
-
-Log in with this email address${site ? ` at ${site}/admin/login` : ""}. We’ll send you a one-time code.
-
-If you weren’t expecting this, you can ignore this email.`,
-    );
+    const sent = await sendEmail(target.value, staffInvite(by.name, ROLES[role]));
     return `${name} can now log in with ${target.value}. ${sent ? "We emailed them." : "The invitation email couldn’t be sent, so tell them."}`;
   });
 }
