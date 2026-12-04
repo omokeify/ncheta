@@ -1,0 +1,38 @@
+.card-fan { position: relative; width: 100%; overflow: hidden; user-select: none; background: radial-gradient(closest-side, rgba(178, 161, 255, .45), transparent) -18% -30% / 70% 110% no-repeat, radial-gradient(closest-side, rgba(178, 250, 99, .4), transparent) 118% 20% / 65% 100% no-repeat, radial-gradient(closest-side, rgba(255, 120, 51, .18), transparent) 50% 130% / 60% 80% no-repeat, #F7F8F5; }
+.card-fan:focus-visible { outline: 3px solid #243838; outline-offset: -3px; }
+.fan-stage { position: relative; width: 100%; cursor: grab; touch-action: pan-y; }
+.fan-stage:active { cursor: grabbing; }
+.fan-row { position: absolute; left: 0; right: 0; top: 78px; }
+/* Hidden until the first frame has put each card in its place. */
+.fan-card { position: absolute; left: 50%; top: 50%; opacity: 0; will-change: transform; }
+.fan-tilt { position: relative; width: 100%; height: 100%; padding: 7px; background: #fff; box-shadow: 0 0 0 1px rgba(36, 56, 56, .08), 0 10px 20px -8px rgba(36, 56, 56, .2), 0 30px 50px -24px rgba(36, 56, 56, .35); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.fan-face { position: relative; width: 100%; height: 100%; overflow: hidden; container-type: inline-size; }
+.fan-sheen { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, .55), transparent 42%); mix-blend-mode: overlay; opacity: var(--sheen, 0); transition: opacity .3s; }
+
+.fan-note { position: absolute; z-index: 10; display: flex; flex-direction: column; pointer-events: none; white-space: nowrap; color: #243838; font: 700 17px/1.1 var(--font-sans); letter-spacing: -.01em; }
+.fan-note.left { left: -4%; bottom: 100%; align-items: flex-start; }
+.fan-note.right { right: -4%; bottom: 100%; align-items: flex-end; }
+.fan-note.left svg { margin-left: 36px; }
+.fan-note.right svg { margin-right: 36px; }
+.fan-note.below { left: 50%; top: 100%; align-items: center; translate: -50% 0; }
+.fan-note.below svg { margin-left: 46px; }
+.fan-note svg { flex: none; overflow: visible; }
+.fan-note span { opacity: 0; animation: fan-ink .55s .1s cubic-bezier(.2, .8, .2, 1) forwards; }
+.fan-note.below span { animation-delay: .45s; }
+.fan-line, .fan-head { fill: none; stroke: #243838; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.fan-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fan-draw .7s .2s cubic-bezier(.6, .1, .3, 1) forwards; }
+.fan-head { opacity: 0; animation: fan-show .2s .82s forwards; }
+
+.fan-dots { position: absolute; left: 50%; bottom: 12px; z-index: 200; display: flex; transform: translateX(-50%); padding: 0 6px; border-radius: 999px; background: rgba(255, 255, 255, .8); }
+/* Each dot is drawn small inside a larger target. */
+.fan-dots button { display: flex; align-items: center; height: 24px; padding: 0 3px; border: 0; background: none; cursor: pointer; }
+.fan-dots button::after { content: ""; width: 7px; height: 7px; border-radius: 999px; background: rgba(36, 56, 56, .3); transition: width .3s; }
+.fan-dots button[aria-current="true"]::after { width: 18px; background: #243838; }
+
+@keyframes fan-draw { to { stroke-dashoffset: 0; } }
+@keyframes fan-show { to { opacity: 1; } }
+@keyframes fan-ink { from { opacity: 0; transform: translateY(4px) rotate(-2deg); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .card-fan * { animation-duration: 1ms !important; animation-delay: 0s !important; transition-duration: 1ms !important; }
+}

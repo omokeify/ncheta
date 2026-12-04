@@ -14,6 +14,9 @@ export type Template = {
 /** To add a card template, add an entry here. It then shows on the Cards page. */
 export const TEMPLATES = {
   birthday: { name: "Birthday", greeting: "Happy birthday!", colour: "#FF7833", accent: "#B2A1FF", hint: "Happy 70th, Mama! Seventy years of love, and we’re still learning from you." },
+  wedding: { name: "Wedding", greeting: "Congratulations!", colour: "#E3DDFF", accent: "#FF7833", hint: "To a lifetime of choosing each other. We are so happy we got to see you begin." },
+  thankyou: { name: "Thank you", greeting: "Thank you", colour: "#B2FA63", accent: "#B2A1FF", hint: "For everything you did, and the way you did it. We won’t forget." },
+  newmonth: { name: "New month", greeting: "Happy new month!", colour: "#B2A1FF", accent: "#B2FA63", hint: "Happy new month! May it bring you good news, good health and time to rest." },
 } satisfies Record<string, Template>;
 
 export type TemplateId = keyof typeof TEMPLATES;
