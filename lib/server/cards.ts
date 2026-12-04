@@ -6,6 +6,7 @@ import { mediaUrl } from "@/lib/library";
 import { UserError } from "./config";
 import { data, type PhotoRecord } from "./data";
 import { putFile, removeFiles, storedSize } from "./storage";
+import { isBlocked } from "./shop/blocked";
 import { store } from "./shop/store";
 
 /** Where the clean copy of a photo on a card is kept, beside the owner's files. */
@@ -15,13 +16,14 @@ export async function myCards(ownerId: string) {
   return (await store().list<Card>("cards", ownerId)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export async function cardByCode(code: string) {
-  return /^[\w-]{16}$/.test(code) ? store().get<Card>("cards", code) : null;
-}
+const stored = async (code: string) => (/^[\w-]{16}$/.test(code) ? store().get<Card>("cards", code) : null);
+
+/** For anyone holding the link: nothing if the team has taken it down. */
+export const cardByCode = async (code: string) => ((await isBlocked("card", code)) ? null : stored(code));
 
 /** Null unless it is theirs. */
 export async function myCard(ownerId: string, code: string) {
-  const card = await cardByCode(code);
+  const card = await stored(code);
   return card?.ownerId === ownerId ? card : null;
 }
 

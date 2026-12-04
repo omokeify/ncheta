@@ -16,10 +16,18 @@ export default async function Page() {
   if (!cart) redirect("/order");
   if (!cart.addressId) redirect("/order/delivery");
   // Prices may have changed since the earlier steps; if the choice no longer works, go back to it.
-  const q = await quote(user.id, cart, cart.addressId).catch((error) => {
+  const ignore = (error: unknown) => {
     if (error instanceof UserError) return null;
     throw error;
-  });
+  };
+  // A code that has stopped working is said so, and the order is shown at full price.
+  let codeProblem = "";
+  const q = (cart.code
+    ? await quote(user.id, cart, cart.addressId, cart.code).catch((error) => {
+        if (error instanceof UserError) codeProblem = error.message;
+        return ignore(error);
+      })
+    : null) ?? (await quote(user.id, cart, cart.addressId).catch(ignore));
   if (!q?.address || !q.zone || q.delivery === null) redirect("/order");
   return (
     <Screen
@@ -27,6 +35,7 @@ export default async function Page() {
       size={cart.size} finish={cart.cover} copies={cart.copies} pages={q.book.pages}
       subtotal={q.subtotal} delivery={q.delivery} total={q.total} zone={q.zone.name} address={q.address}
       needsEmail={!user.email} ready={paymentsReady}
+      discount={q.discount} codeProblem={codeProblem}
     />
   );
 }

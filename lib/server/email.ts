@@ -14,10 +14,10 @@ function siteUrl() {
   return (process.env.NCHETA_SITE_URL || (host ? `https://${host}` : "")).replace(/\/$/, "");
 }
 
-/** Many emails at once, 100 to a request. Returns how many were accepted. */
-export async function sendEmails(list: { to: string; email: Email }[]): Promise<number> {
-  if (!emailReady) return 0;
-  let sent = 0;
+/** Many emails at once, 100 to a request. Returns how many were accepted, and the addresses that weren't. */
+export async function sendEmails(list: { to: string; email: Email }[]): Promise<{ sent: number; failed: string[] }> {
+  if (!emailReady) return { sent: 0, failed: list.map((m) => m.to) };
+  const failed: string[] = [];
   for (let i = 0; i < list.length; i += 100) {
     // Resend limits how often it may be asked.
     if (i) await new Promise((done) => setTimeout(done, 600));
@@ -33,13 +33,19 @@ export async function sendEmails(list: { to: string; email: Email }[]): Promise<
         body: JSON.stringify(batch),
         signal: AbortSignal.timeout(20000),
       });
-      if (!res.ok) console.error("[ncheta] emails not sent:", res.status);
-      else sent += batch.length - ((await res.json()).errors?.length ?? 0);
+      if (!res.ok) {
+        console.error("[ncheta] emails not sent:", res.status);
+        failed.push(...batch.map((m) => m.to));
+      } else {
+        const refused: { index: number }[] = (await res.json()).errors ?? [];
+        failed.push(...refused.flatMap((e) => (batch[e.index] ? [batch[e.index].to] : [])));
+      }
     } catch (error) {
       console.error("[ncheta] emails not sent:", error instanceof Error ? error.message : error);
+      failed.push(...list.slice(i, i + 100).map((m) => m.to));
     }
   }
-  return sent;
+  return { sent: list.length - failed.length, failed };
 }
 
 /** Returns false rather than throwing: a missed email must not undo what the person just did. */

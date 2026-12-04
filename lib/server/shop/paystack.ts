@@ -3,7 +3,7 @@ import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Order } from "@/lib/shop";
 import { UserError, localAllowed, supabaseConfig } from "../config";
-import { anyOrder, markPaid, rememberFailure, rememberReference } from "./orders";
+import { anyOrder, claimRefund, finishRefund, markPaid, rememberFailure, rememberReference } from "./orders";
 
 const secret = process.env.PAYSTACK_SECRET_KEY || null;
 
@@ -57,6 +57,35 @@ export async function confirmPayment(reference: string) {
   if (data.status !== "success" || data.currency !== "NGN" || data.amount < order.total * 100) return false;
   await markPaid(order.id, reference);
   return true;
+}
+
+/** Whether the console can send money back itself. */
+export const canRefund = !!secret;
+
+/** Sends the order's total back to the payment it came from. For staff. */
+export async function refundPayment(id: string) {
+  if (!secret) throw new UserError("Refunds through Paystack aren’t set up here.", 503);
+  const order = await claimRefund(id);
+  if (!order) throw new UserError("There is no refund waiting on this order.", 409);
+  let response: Response;
+  try {
+    response = await fetch("https://api.paystack.co/refund", {
+      method: "POST",
+      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      body: JSON.stringify({ transaction: order.paymentRef, amount: order.total * 100 }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch (error) {
+    console.error("[ncheta] refund:", error);
+    await finishRefund(id, false);
+    throw new UserError("Paystack didn’t answer. Check the Paystack dashboard before trying again.", 502);
+  }
+  const json = await response.json().catch(() => null);
+  const sent = response.ok && !!json?.status;
+  await finishRefund(id, sent);
+  if (!sent) throw new UserError(`Paystack refused the refund: ${String(json?.message ?? response.status).slice(0, 160)}`, 502);
+  return order;
 }
 
 export function signedByPaystack(body: string, signature: string | null) {

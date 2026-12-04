@@ -221,3 +221,15 @@ label.choice { display: flex; gap: 14px; align-items: flex-start; padding: 14px 
 .unsubscribe button { height: 48px; padding: 0 24px; border: 0; border-radius: 8px; background: #243838; color: #B2FA63; font: 700 16px var(--font-sans); cursor: pointer; }
 /* On a phone the console gives every card a full screen of height; these two only need their content. */
 .admin .main .kpi.adm-card { flex-basis: auto !important; }
+
+/* Console: order tools, sales figures and search dates. */
+.adm .adm-money { font-size: 30px; overflow-wrap: anywhere; }
+.adm .adm-date { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.adm .adm-more { display: block; }
+.adm .adm-more summary { cursor: pointer; font-weight: 700; }
+.adm .adm-more > form { margin-top: 14px; }
+.admin .main .kpi.adm-more { flex-basis: auto !important; }
+.code-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px 0; }
+.code-form input { flex: 1; min-width: 0; height: 44px; border: 1.5px solid #8A9494; border-radius: 8px; padding: 0 12px; font: inherit; text-transform: uppercase; }
+.code-form .form-error { flex-basis: 100%; margin: 0; }
+.adm-preview { width: 100%; max-width: 640px; height: 520px; border: 1px solid #D9DDD6; border-radius: 12px; background: #fff; }

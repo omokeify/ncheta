@@ -61,10 +61,10 @@ export const addEmailCode = (code: string): Email => ({
 
 // What each role opens in the console, matching the permissions in lib/shop.
 const OPENS: Record<string, string> = {
-  Owner: "Orders, prices, customers and staff",
-  Operations: "Orders and prices",
-  Support: "Orders, to look at",
-  Marketing: "The waitlist and customers",
+  Owner: "Everything in the console",
+  Operations: "Orders, prices, discounts and shared links",
+  Support: "Orders and customer pages, to look at",
+  Marketing: "The waitlist, customers and messages",
 };
 
 export const staffInvite = (by: string, role: string): Email => ({
@@ -177,12 +177,19 @@ export function orderUpdate(order: Order, days?: string): Email {
     blocks.push(
       { type: "summary", heading: "Order summary", rows: [
         [`${order.title} × ${order.copies}`, naira(order.unitPrice * order.copies)],
+        ...(order.discount ? [[`Code ${order.discountCode}`, `−${naira(order.discount)}`] as [string, string]] : []),
         [`Delivery · ${order.zone}`, naira(order.delivery)],
       ], total: ["Total paid", naira(order.total)] },
       { type: "details", rows: [["Delivering to", to], ...(days ? [["Expected", days] as [string, string]] : [])] },
     );
   }
-  if (status === "shipped") blocks.push({ type: "details", rows: [["To", to], ...(days ? [["Delivery time", days] as [string, string]] : [])] });
+  if (status === "shipped") {
+    const courier: [string, string][] = [
+      ...(order.courier ? [["Courier", order.courier] as [string, string]] : []),
+      ...(order.tracking ? [["Tracking number", order.tracking] as [string, string]] : []),
+    ];
+    blocks.push({ type: "details", rows: [["To", to], ...courier, ...(days ? [["Delivery time", days] as [string, string]] : [])] });
+  }
   if (copy.text) blocks.push({ type: "text", text: copy.text });
   if (status === "cancelled") {
     blocks.push(order.refundDue

@@ -5,6 +5,8 @@ import { can } from "@/lib/shop";
 import { findPhoto } from "@/lib/server/library";
 import { notesFor } from "@/lib/server/shop/notes";
 import { anyOrder, photoIdsIn, printedByCode } from "@/lib/server/shop/orders";
+import { canRefund } from "@/lib/server/shop/paystack";
+import { printer } from "@/lib/server/shop/printer";
 import { one, type Query } from "@/lib/server/shop/pages";
 import { requireStaff } from "@/lib/server/shop/staff";
 import { publicPhotosOf } from "@/lib/server/shop/view";
@@ -34,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Query }) {
   return (
     <>
       <link rel="stylesheet" href={FONT_STYLESHEET} precedence="default" />
-      <Screen staff={staff} order={order} locked={locked} notes={await notesFor(order.id)} />
+      <Screen staff={staff} order={order} locked={locked} notes={await notesFor(order.id)} canRefund={canRefund} printerEmail={(await printer())?.email ?? ""} />
     </>
   );
 }

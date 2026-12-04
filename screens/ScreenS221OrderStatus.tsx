@@ -46,6 +46,8 @@ export default function ScreenS221OrderStatus({ order }: { order: Order }) {
         <div className="card shop-list">
           <div className="row"><span className="p">Delivering to</span><b>{order.address.label}, {order.address.state}</b></div>
           <div className="row"><span className="p">{unpaid || cancelled ? "Total" : "Total paid"}</span><span className="money">{naira(order.total)}</span></div>
+          {order.courier ? <div className="row"><span className="p">Courier</span><b>{order.courier}</b></div> : null}
+          {order.tracking ? <div className="row"><span className="p">Tracking number</span><span className="mono-figure">{order.tracking}</span></div> : null}
           <div className="row"><span className="p">Book ID</span><span className="mono-figure">{order.bookCode}</span></div>
         </div>
         {canChangeAddress(order.status) ? <Link className="text-button" href={`/order/address?order=${order.id}`}>Change address</Link> : null}

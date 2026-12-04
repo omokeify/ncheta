@@ -10,9 +10,11 @@ import {
 import { getBook } from "../books";
 import { UserError } from "../config";
 import { orderUpdate } from "../mail/templates";
+import { discountFor } from "./discounts";
 import { notify } from "./notify";
 import { prices, zones } from "./settings";
 import { store } from "./store";
+import { alertTeam } from "./team";
 
 /* ---------- Printed books: one code per book, one locked copy per version ---------- */
 
@@ -102,7 +104,7 @@ export async function source(ownerId: string, choice: Pick<Choice, "bookId" | "v
   return printed?.versions.find((v) => v.version === choice.version) ?? null;
 }
 
-export async function quote(ownerId: string, choice: Choice, addressId?: string) {
+export async function quote(ownerId: string, choice: Choice, addressId?: string, code?: string) {
   const book = await source(ownerId, choice);
   if (!book) throw new UserError("That book no longer exists.", 404);
   if (!(choice.size in SIZES) || !(choice.cover in COVERS)) throw new UserError("Choose a size and a cover.");
@@ -116,11 +118,12 @@ export async function quote(ownerId: string, choice: Choice, addressId?: string)
   const delivery = zone?.price ?? null;
   if (to && delivery === null) throw new UserError(`We can’t deliver to ${to.state} yet.`, 409);
   const subtotal = unitPrice * choice.copies;
-  return { book, unitPrice, subtotal, address: to, zone, delivery, total: subtotal + (delivery ?? 0) };
+  const discount = code ? await discountFor(code, ownerId, subtotal, delivery ?? 0) : null;
+  return { book, unitPrice, subtotal, address: to, zone, delivery, discount, total: subtotal - (discount?.off ?? 0) + (delivery ?? 0) };
 }
 
-export async function createOrder(user: User, choice: Choice, addressId: string, method: Method, email: string) {
-  const q = await quote(user.id, choice, addressId);
+export async function createOrder(user: User, choice: Choice, addressId: string, method: Method, email: string, code?: string) {
+  const q = await quote(user.id, choice, addressId, code);
   if (!q.address || !q.zone || q.delivery === null) throw new UserError("Choose where to send your books.");
   if (!photoIdsIn(q.book.book).length) throw new UserError("Add at least one photo to the book before ordering it.");
   const { printed, version } = choice.version === undefined
@@ -135,6 +138,7 @@ export async function createOrder(user: User, choice: Choice, addressId: string,
       size: choice.size, cover: choice.cover, pages: version.pages, copies: choice.copies,
       address: q.address, zone: q.zone.name, unitPrice: q.unitPrice, delivery: q.delivery, total: q.total,
       method, email, status: "pending_payment", events: [{ status: "pending_payment", at: now }], createdAt: now, paymentRef: "",
+      ...(q.discount?.off ? { discount: q.discount.off, discountCode: q.discount.code } : {}),
     };
     const saved = await store().update<Order>("orders", id, (existing) => (existing ? null : order), user.id);
     if (!saved) continue;
@@ -172,23 +176,31 @@ const orderMail = (order: Order) => async () => orderUpdate(order, (await zones(
 /** Only call once the payment provider has confirmed the money. Safe to call twice. */
 export async function markPaid(id: string, reference: string) {
   let first = false;
+  let owed = false;
   const order = await change(id, (o) => {
     first = false;
+    owed = false;
     if (o.status === "pending_payment") {
       first = true;
       return { ...move(o, "paid"), paymentRef: reference };
     }
     // Money for an order cancelled before it was paid: record that it came, and that it must go back.
     if (o.status === "cancelled" && !o.events.some((e) => e.status === "paid")) {
+      owed = true;
       return { ...o, events: [...o.events, { status: "paid", at: new Date().toISOString() }], paymentRef: reference, refundDue: true };
     }
     // Paid a second time: someone must be refunded.
-    if (o.paymentRef !== reference) return { ...o, refundDue: true };
+    if (o.paymentRef !== reference) {
+      owed = !o.refundDue;
+      return { ...o, refundDue: true };
+    }
     return null;
   });
   if (first && order) {
     await notify(order.ownerId, "Payment received", `Order ${order.id}: ${order.title} is paid. We’ll send it to print.`, link(order.id), order.email, orderMail(order));
+    await alertTeam("paid", order);
   }
+  if (owed && order) await alertTeam("refund", order);
 }
 
 export async function rememberReference(id: string, reference: string) {
@@ -210,6 +222,7 @@ export async function cancelOrder(ownerId: string, id: string) {
   });
   if (!order) throw new UserError("This order can’t be cancelled any more.", 409);
   await notify(ownerId, "Order cancelled", `Order ${order.id} was cancelled.${order.refundDue ? " We’ll refund your payment." : ""}`, link(order.id), order.email, orderMail(order));
+  if (order.refundDue) await alertTeam("refund", order);
   return order;
 }
 
@@ -236,10 +249,20 @@ const NEWS: Partial<Record<Status, string>> = {
 export async function advance(id: string, to: Status) {
   const order = await change(id, (o) => (nextStatus(o.status) === to ? move(o, to) : null));
   if (!order) throw new UserError(`This order can’t be moved to “${STATUS[to]?.label ?? to}”.`, 409);
-  await notify(order.ownerId, STATUS[to].label, `Order ${order.id}: ${order.title} ${NEWS[to]}.`, link(order.id), order.email, orderMail(order));
+  const courier = to === "shipped" && (order.courier || order.tracking) ? ` ${[order.courier, order.tracking].filter(Boolean).join(", tracking ")}.` : "";
+  await notify(order.ownerId, STATUS[to].label, `Order ${order.id}: ${order.title} ${NEWS[to]}.${courier}`, link(order.id), order.email, orderMail(order));
+}
+
+/** Marks a refund as in progress, so two people can't both send the money. */
+export async function claimRefund(id: string) {
+  return change(id, (o) => (o.refundDue && !o.refunding ? { ...o, refunding: true } : null));
+}
+
+export async function finishRefund(id: string, sent: boolean) {
+  await change(id, (o) => ({ ...o, refunding: false, ...(sent ? { refundDue: false, refundedAt: new Date().toISOString() } : {}) }));
 }
 
 /** For staff, once the money has been sent back by hand. */
 export async function clearRefund(id: string) {
-  await change(id, (o) => (o.refundDue ? { ...o, refundDue: false } : null));
+  await change(id, (o) => (o.refundDue && !o.refunding ? { ...o, refundDue: false, refundedAt: new Date().toISOString() } : null));
 }

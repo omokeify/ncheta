@@ -33,7 +33,7 @@ export default function ScreenA08Customers({ staff, show, q, rows, waitlistFaile
             <tr><th>Name</th><th>Email</th><th>Phone</th><th>Source</th><th>Marketing OK</th><th>Type</th><th>Joined</th></tr>
             {rows.slice(0, 200).map((p) => (
               <tr key={p.email}>
-                <td>{p.name}</td>
+                <td><Link href={`/admin/customers/detail?email=${encodeURIComponent(p.email)}`} prefetch={false}>{p.name || p.email}</Link></td>
                 <td>{p.email}</td>
                 <td>{p.phone}</td>
                 <td>{p.source}</td>

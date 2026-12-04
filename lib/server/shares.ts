@@ -8,6 +8,7 @@ import { GUEST_LIMIT, GUEST_TYPES, type ShareMode } from "@/lib/shares";
 import { UserError } from "./config";
 import { data } from "./data";
 import { deletePhotos, finishUpload, startUpload, type UploadRequest } from "./library";
+import { isBlocked } from "./shop/blocked";
 import { tally } from "./shop/notify";
 import { store } from "./shop/store";
 
@@ -27,7 +28,10 @@ export type Share = {
 
 const albumOf = async (ownerId: string, albumId: string) => (await data().albums(ownerId)).find((a) => a.id === albumId) ?? null;
 
-export const shareByCode = async (code: string) => (/^[\w-]{16}$/.test(code) ? store().get<Share>("shares", code) : null);
+const stored = async (code: string) => (/^[\w-]{16}$/.test(code) ? store().get<Share>("shares", code) : null);
+
+/** For anyone holding the link: nothing if the team has taken it down. */
+export const shareByCode = async (code: string) => ((await isBlocked("album", code)) ? null : stored(code));
 
 /** The album's link, made the first time it is asked for. Null if it isn't their album. */
 export async function shareFor(owner: User, albumId: string) {
@@ -52,7 +56,7 @@ async function change(code: string, edit: (share: Share) => Share) {
 }
 
 async function owned(ownerId: string, code: string) {
-  const share = await shareByCode(code);
+  const share = await stored(code);
   if (share?.ownerId !== ownerId) throw new UserError("That album is no longer shared.", 404);
   return share;
 }

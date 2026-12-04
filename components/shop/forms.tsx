@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { cancelOrder, chooseAddress, chooseBook, editAddress, findBook, payAgain, placeOrder, type ShopState } from "@/app/actions/shop";
+import { applyCode, cancelOrder, chooseAddress, chooseBook, editAddress, findBook, payAgain, placeOrder, type ShopState } from "@/app/actions/shop";
 import {
   BANDS, COVERS, MAX_COPIES, METHODS, OFFERED_SIZES, SIZES, STATES, addressText, bandOf, naira, priceKey, zoneFor,
   type Address, type CoverId, type Method, type Prices, type SizeId, type Zone,
@@ -206,6 +206,17 @@ export function PayForm({ total, needsEmail, ready, children }: { total: number;
         <button type="submit" className="cta" disabled={busy || !ready}>{busy ? "Opening payment…" : `Pay ${naira(total)}`}</button>
         <p className="mono centre">Secure payment by Paystack</p>
       </Footer>
+    </form>
+  );
+}
+
+export function CodeForm({ applied, problem }: { applied: string; problem: string }) {
+  const { run, busy, error } = useShop(applyCode);
+  return (
+    <form onSubmit={keepForm(run)} className="code-form" key={applied}>
+      <input name="code" aria-label="Discount code" placeholder="Discount code" defaultValue={applied} maxLength={40} autoCapitalize="characters" autoComplete="off" />
+      <button type="submit" className="text-button" disabled={busy}>{applied ? "Update" : "Apply"}</button>
+      {error ?? (problem ? <p className="form-error" role="alert">{problem}</p> : null)}
     </form>
   );
 }

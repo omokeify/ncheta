@@ -7,7 +7,7 @@ import type { Choice } from "./orders";
 
 const CART = "ncheta_cart";
 
-export type Cart = Choice & { addressId?: string };
+export type Cart = Choice & { addressId?: string; code?: string };
 
 export async function readCart(): Promise<Cart | null> {
   try {
@@ -18,6 +18,7 @@ export async function readCart(): Promise<Cart | null> {
       bookId: v.bookId, size: v.size, cover: v.cover, copies: v.copies,
       version: Number.isInteger(v.version) ? v.version : undefined,
       addressId: typeof v.addressId === "string" ? v.addressId : undefined,
+      code: typeof v.code === "string" ? v.code.slice(0, 20) : undefined,
     };
   } catch {
     return null;

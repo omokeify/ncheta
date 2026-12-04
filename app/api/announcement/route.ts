@@ -1,7 +1,10 @@
-import { liveAnnouncement } from "@/lib/server/shop/messages";
+import { after } from "next/server";
+import { liveAnnouncement, sendDue } from "@/lib/server/shop/messages";
 
 /** Asked for by the banner, so ordinary pages don't have to read the database to be drawn. */
 export async function GET() {
+  // Visitors keep scheduled messages moving between the daily runs.
+  after(() => sendDue().catch((error) => console.error("[ncheta]", error)));
   try {
     const a = await liveAnnouncement();
     return Response.json(a ? { id: a.id, text: a.text, href: a.href, linkLabel: a.linkLabel } : null, {

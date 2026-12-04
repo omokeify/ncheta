@@ -111,11 +111,18 @@ Cancelling is allowed until the order is sent to print; a new address must have 
 **Team console** (`/admin`): dashboard, orders (search, filter, CSV, status updates, messages to the
 customer, original photo downloads), prices, delivery zones, waitlist and customers, staff. Roles:
 owner, operations, support, marketing. Staff log in with an emailed code and must be on the staff list.
-Refunds are made by hand in Paystack, then marked as sent here.
+Refunds can be sent through Paystack from the order, or made by hand and marked there.
 
 **Messages** (owner and marketing): a site-wide announcement banner, and messages to customers,
-the waitlist or one person, in the app or by email. News goes only to people who agreed to marketing,
-with an unsubscribe link; service notices go to everyone chosen.
+the waitlist or one person, in the app or by email, with preview, a test to yourself, scheduling and
+retrying failed emails. News goes only to people who agreed to marketing, with an unsubscribe link.
+A scheduled message goes when its time has passed and the site next has a visitor, or at the daily
+run in `vercel.json` (set `CRON_SECRET` to lock that address).
+
+**Also in the console:** the team is emailed about new paid orders and refunds due; staff can cancel,
+undo a status, fix an address, record courier and tracking, refund through Paystack and email a job
+sheet (no print files) to the printer. Sales figures, order search by customer and date, customer
+pages, discount codes, an activity log, and taking down shared albums, events, cards and books.
 
 **Local mode:** made-up test prices, a stand-in payment page where no money moves, and the first
 person to log in at `/admin/login` becomes owner. Orders are kept in `.data/shop.json`.

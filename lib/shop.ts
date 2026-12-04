@@ -80,6 +80,31 @@ export type Order = {
   paymentRef: string;
   /** What the bank said about the last payment that failed. */
   failure?: string;
+  /** Taken off the books by a discount code. `total` is already after it. */
+  discount?: number;
+  discountCode?: string;
+  courier?: string;
+  tracking?: string;
+  /** A refund is being asked of Paystack right now. */
+  refunding?: boolean;
+  refundedAt?: string;
+  /** Each time the job was sent to the printer, oldest first. */
+  printSends?: PrintSend[];
+};
+
+export type PrintSend = { at: string; by: string; how: string; reason: string };
+
+export type Discount = {
+  code: string;
+  kind: "percent" | "amount";
+  value: number;
+  /** yyyy-mm-dd, or empty for no end. */
+  until: string;
+  /** 0 for no limit. */
+  maxUses: number;
+  oncePerPerson: boolean;
+  on: boolean;
+  createdAt: string;
 };
 
 export type Notification = { id: string; title: string; text: string; at: string; href: string; read: boolean };

@@ -5,10 +5,10 @@ import { StatusChip } from "@/components/ds";
 import { ROLES, type Role, type Staff } from "@/lib/shop";
 
 const MEANS: Record<Role, string> = {
-  owner: "Everything, including staff and payouts",
-  operations: "Orders, print status, prices, zones, templates",
-  support: "View orders and help customers",
-  marketing: "Waitlist reports and exports",
+  owner: "Everything, including staff and the activity log",
+  operations: "Orders, refunds, printing, sales, prices, discount codes, zones, templates and shared links",
+  support: "View orders and customer pages, and add internal notes",
+  marketing: "Waitlist and customers, exports, messages and the site announcement",
 };
 
 const RoleSelect = ({ value, label }: { value: Role; label: string }) => (

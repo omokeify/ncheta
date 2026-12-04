@@ -6,6 +6,7 @@ import { EVENT_LIMIT, GUEST_LIMIT, type PhotoState } from "@/lib/events";
 import { UserError } from "./config";
 import { data } from "./data";
 import { isCode, type Box, type Opener } from "./drop";
+import { isBlocked } from "./shop/blocked";
 import { tally } from "./shop/notify";
 import { store } from "./shop/store";
 
@@ -24,13 +25,16 @@ export type EventAlbum = Box & {
 
 const MAX_EVENTS = 20;
 
-export const eventByCode = async (code: string) => (isCode(code) ? store().get<EventAlbum>("events", code) : null);
+const stored = async (code: string) => (isCode(code) ? store().get<EventAlbum>("events", code) : null);
+
+/** For anyone holding the link: nothing if the team has taken it down. */
+export const eventByCode = async (code: string) => ((await isBlocked("event", code)) ? null : stored(code));
 
 export const myEvents = async (ownerId: string) =>
   (await store().list<EventAlbum>("events", ownerId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
 export async function myEvent(ownerId: string, code: string) {
-  const event = await eventByCode(code);
+  const event = await stored(code);
   return event?.ownerId === ownerId ? event : null;
 }
 

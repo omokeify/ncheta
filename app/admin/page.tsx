@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { can } from "@/lib/shop";
 import { one, type Query } from "@/lib/server/shop/pages";
 import { orderSummary, waitlist } from "@/lib/server/shop/reports";
+import { sales } from "@/lib/server/shop/sales";
 import { requireStaff } from "@/lib/server/shop/staff";
 import Screen from "@/screens/ScreenA02Dashboard";
 
@@ -17,6 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Query }) {
       staff={staff}
       denied={!!(await one(searchParams, "denied"))}
       orders={can(staff.role, "orders.view") ? await orderSummary() : null}
+      sales={can(staff.role, "pricing") ? await sales() : null}
       waitlist={signups ? { total: signups.length, sources: [...sources].sort((a, b) => b[1] - a[1]).slice(0, 8) } : null}
     />
   );

@@ -1,4 +1,5 @@
 import { addZone, updateZones } from "@/app/actions/admin";
+import { removeZone } from "@/app/actions/console";
 import { AdminForm } from "@/components/admin/forms";
 import { Shell } from "@/components/admin/Shell";
 import { STATES, type Staff, type Zone } from "@/lib/shop";
@@ -27,6 +28,16 @@ export default function ScreenA06Zones({ staff, zones, sample }: { staff: Staff;
         </div>
         <button type="submit" className="btn" style={{ alignSelf: "flex-start" }}>Save</button>
       </AdminForm>
+      {zones.some((z) => z.states.length) ? (
+        <div className="adm-row">
+          {zones.filter((z) => z.states.length).map((z) => (
+            <AdminForm key={z.id} action={removeZone} confirmText={`Delete the zone “${z.name}”?`}>
+              <input type="hidden" name="zone" value={z.id} />
+              <button type="submit" className="btn2">Delete {z.name}</button>
+            </AdminForm>
+          ))}
+        </div>
+      ) : null}
       <div className="kpi">
         <h2 className="h2">Add zone</h2>
         <AdminForm action={addZone} className="adm-form wide" clear>

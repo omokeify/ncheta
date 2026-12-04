@@ -10,6 +10,7 @@ import { requireApiUser } from "@/lib/server/data";
 import { readAddress } from "@/lib/server/shop/address-form";
 import { clearCart, readCart, writeCart } from "@/lib/server/shop/cart";
 import { markAllRead } from "@/lib/server/shop/notify";
+import { cleanCode } from "@/lib/server/shop/discounts";
 import * as orders from "@/lib/server/shop/orders";
 import { paymentsReady, startPayment, testPayments } from "@/lib/server/shop/paystack";
 
@@ -42,7 +43,8 @@ export async function chooseBook(_: ShopState, form: FormData): Promise<ShopStat
       size: text(form, "size") as SizeId, cover: text(form, "cover") as CoverId, copies: Number(text(form, "copies")),
     };
     await orders.quote(user.id, choice);
-    await writeCart({ ...choice, addressId: (await readCart())?.addressId });
+    const before = await readCart();
+    await writeCart({ ...choice, addressId: before?.addressId, code: before?.code });
   } catch (error) {
     return problem(error);
   }
@@ -80,7 +82,7 @@ export async function placeOrder(_: ShopState, form: FormData): Promise<ShopStat
     const email = user.email ?? parseTarget("email", text(form, "email"))?.value;
     if (!email) throw new UserError("Enter an email address for your receipt.");
     if (!paymentsReady) throw new UserError("Payments aren’t open yet.", 503);
-    const order = await orders.createOrder(user, cart, cart.addressId, method, email);
+    const order = await orders.createOrder(user, cart, cart.addressId, method, email, cleanCode(text(form, "code", 40)) || undefined);
     await clearCart();
     // The order is saved now. If the payment service can't be reached, they can try again from its page.
     next = await startPayment(order, await siteUrl()).catch((error) => {
@@ -91,6 +93,22 @@ export async function placeOrder(_: ShopState, form: FormData): Promise<ShopStat
     return problem(error);
   }
   redirect(next);
+}
+
+/** Adds or removes a discount code on the review page. */
+export async function applyCode(_: ShopState, form: FormData): Promise<ShopState> {
+  try {
+    const user = await requireApiUser();
+    const cart = await readCart();
+    if (!cart?.addressId) throw new UserError("Your order has expired. Start again from your book.");
+    const code = cleanCode(text(form, "code", 40));
+    if (code) await orders.quote(user.id, cart, cart.addressId, code);
+    await writeCart({ ...cart, code: code || undefined });
+  } catch (error) {
+    return problem(error);
+  }
+  revalidatePath("/order/review");
+  return {};
 }
 
 export async function payAgain(_: ShopState, form: FormData): Promise<ShopState> {

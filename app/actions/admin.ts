@@ -12,6 +12,7 @@ import { UserError, supabaseConfig } from "@/lib/server/config";
 import { data } from "@/lib/server/data";
 import { sendEmail } from "@/lib/server/email";
 import { staffInvite } from "@/lib/server/mail/templates";
+import { log } from "@/lib/server/shop/activity";
 import { notify } from "@/lib/server/shop/notify";
 import { advance, anyOrder, clearRefund } from "@/lib/server/shop/orders";
 import { addNote } from "@/lib/server/shop/notes";
@@ -87,29 +88,34 @@ export async function staffSignOut() {
 
 export async function advanceOrder(_: AdminState, form: FormData) {
   return run(async () => {
-    await requireStaffFor("orders.update");
+    const staff = await requireStaffFor("orders.update");
     const to = text(form, "to") as Status;
-    await advance(text(form, "order", 20), to);
+    const id = text(form, "order", 20);
+    await advance(id, to);
+    await log(staff.name, `Marked order ${id} as “${STATUS[to].label}”`, `/admin/orders/detail?order=${id}`);
     return `Marked as ${STATUS[to].label.toLowerCase()}. The customer has been notified.`;
   });
 }
 
 export async function messageCustomer(_: AdminState, form: FormData) {
   return run(async () => {
-    await requireStaffFor("orders.update");
+    const staff = await requireStaffFor("orders.update");
     const order = await anyOrder(text(form, "order", 20));
     const message = text(form, "message", 300);
     if (!order) throw new UserError("Order not found.", 404);
     if (!message) throw new UserError("Write the message first.");
     await notify(order.ownerId, `About order ${order.id}`, message, `/order/status?order=${order.id}`, order.email);
+    await log(staff.name, `Messaged the customer on order ${order.id}`, `/admin/orders/detail?order=${order.id}`);
     return "Sent. It’s in their notifications, and copied to email or WhatsApp if they have those on.";
   });
 }
 
 export async function markRefunded(_: AdminState, form: FormData) {
   return run(async () => {
-    await requireStaffFor("orders.update");
-    await clearRefund(text(form, "order", 20));
+    const staff = await requireStaffFor("orders.update");
+    const id = text(form, "order", 20);
+    await clearRefund(id);
+    await log(staff.name, `Marked order ${id} as refunded by hand`, `/admin/orders/detail?order=${id}`);
     return "Recorded as refunded.";
   });
 }
@@ -138,6 +144,7 @@ export async function switchTemplate(_: AdminState, form: FormData) {
     const off = new Set(await hiddenTemplates());
     if (!on && Object.keys(TEMPLATES).every((other) => other === id || off.has(other))) throw new UserError("Keep at least one template on.");
     await setTemplate(id, TEMPLATES[id].name, on, staff.name);
+    await log(staff.name, `Turned template “${TEMPLATES[id].name}” ${on ? "on" : "off"}`, "/admin/templates");
     return `${TEMPLATES[id].name} is ${on ? "on" : "off"}.`;
   });
 }
@@ -166,6 +173,7 @@ export async function updatePrices(_: AdminState, form: FormData) {
       }
     }
     await savePrices(values, staff.name);
+    await log(staff.name, "Saved prices", "/admin/pricing");
     return "Prices saved. They apply to new orders only.";
   });
 }
@@ -175,6 +183,7 @@ export async function updateZones(_: AdminState, form: FormData) {
     const staff = await requireStaffFor("pricing");
     const next: Zone[] = (await zones()).map((z) => ({ ...z, price: amount(text(form, `price.${z.id}`), z.name), days: text(form, `days.${z.id}`, 60) }));
     await saveZones(next, staff.name);
+    await log(staff.name, "Saved delivery zones", "/admin/zones");
     return "Delivery zones saved.";
   });
 }
@@ -191,6 +200,7 @@ export async function addZone(_: AdminState, form: FormData) {
     const named = current.filter((z) => z.states.length).map((z) => ({ ...z, states: z.states.filter((s) => !states.includes(s)) })).filter((z) => z.states.length);
     const added: Zone = { id: `z-${Date.now().toString(36)}`, name, states, price: amount(text(form, "price"), name), days: text(form, "days", 60) };
     await saveZones([...named, added, ...current.filter((z) => !z.states.length)], staff.name);
+    await log(staff.name, `Added delivery zone “${name}”`, "/admin/zones");
     return `${name} added.`;
   });
 }
@@ -207,6 +217,7 @@ export async function invite(_: AdminState, form: FormData) {
     if (!(role in ROLES)) throw new UserError("Choose a role.");
     if (target.value === by.email) throw new UserError("Ask another owner to change your own access.");
     await inviteStaff(target.value, name, role);
+    await log(by.name, `Added ${name} (${target.value}) as ${ROLES[role]}`, "/admin/staff");
     const sent = await sendEmail(target.value, staffInvite(by.name, ROLES[role]));
     return `${name} can now log in with ${target.value}. ${sent ? "We emailed them." : "The invitation email couldn’t be sent, so tell them."}`;
   });
@@ -217,7 +228,10 @@ export async function updateStaff(_: AdminState, form: FormData) {
     const by = await requireStaffFor("staff");
     const role = text(form, "role") as Role;
     const toggle = form.get("active");
-    await changeStaff(by, text(form, "email").toLowerCase(), toggle === null ? (role in ROLES ? { role } : {}) : { active: toggle === "yes" });
+    const email = text(form, "email").toLowerCase();
+    await changeStaff(by, email, toggle === null ? (role in ROLES ? { role } : {}) : { active: toggle === "yes" });
+    const what = toggle === null ? `Changed the role of ${email} to ${ROLES[role] ?? "—"}` : `${toggle === "yes" ? "Reactivated" : "Deactivated"} ${email}`;
+    await log(by.name, what, "/admin/staff");
     return "Saved.";
   });
 }

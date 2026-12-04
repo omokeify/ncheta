@@ -1,7 +1,8 @@
-import { announce, sendMessage, takeDown } from "@/app/actions/messages";
+import { announce, cancelMessage, retryMessage, takeDown } from "@/app/actions/messages";
+import { MessageForm } from "@/components/admin/MessageForm";
 import { AdminForm } from "@/components/admin/forms";
 import { Shell } from "@/components/admin/Shell";
-import { AUDIENCES, KINDS, type Announcement, type Audience, type Broadcast, type Kind } from "@/lib/messages";
+import { AUDIENCES, KINDS, type Announcement, type Audience, type Broadcast } from "@/lib/messages";
 import { when, type Staff } from "@/lib/shop";
 
 type Props = {
@@ -12,16 +13,20 @@ type Props = {
   /** How many each audience holds: everyone in it, and those who agreed to news. */
   counts: Partial<Record<Audience, { all: number; news: number }>>;
   emailReady: boolean;
+  /** An address to start the message to, from a customer's page. */
+  to: string;
 };
 
 function outcome(b: Broadcast) {
+  if (b.cancelled) return "Cancelled";
+  if (b.sendAt && !b.startedAt) return `Scheduled for ${when(b.sendAt)}`;
   if (!b.result) return "Sending…";
   const { notified, emailed, failed } = b.result;
   return [b.inApp ? `${notified} notified` : "", b.email ? `${emailed} emailed` : "", failed ? `${failed} failed` : ""].filter(Boolean).join(" · ");
 }
 
 // No design board for this one; it is built from the console's own pieces.
-export default function ScreenMessages({ staff, banner, live, history, counts, emailReady }: Props) {
+export default function ScreenMessages({ staff, banner, live, history, counts, emailReady, to }: Props) {
   return (
     <Shell screen="s-a-08" active="Messages" staff={staff} title="Messages & announcements">
       <div className="kpi adm-card">
@@ -49,32 +54,7 @@ export default function ScreenMessages({ staff, banner, live, history, counts, e
       <div className="kpi adm-card">
         <h2 className="h2">Send a message</h2>
         {emailReady ? null : <p className="dev-note">Email isn’t set up here, so only in-app notifications can be sent.</p>}
-        <AdminForm action={sendMessage} className="adm-form wide" confirmText="Send this message now? It can’t be unsent." clear>
-          <div className="adm-row">
-            <label className="adm-field">To
-              <select className="inp" name="audience" defaultValue="one">
-                {(Object.keys(AUDIENCES) as Audience[]).map((key) => (
-                  <option key={key} value={key}>{AUDIENCES[key]}{counts[key] ? ` (${counts[key].all}, ${counts[key].news} agreed to news)` : ""}</option>
-                ))}
-              </select>
-            </label>
-            <label className="adm-field">Their email (one person only)<input className="inp" name="to" type="email" maxLength={200} /></label>
-            <label className="adm-field">What it is
-              <select className="inp" name="kind" defaultValue="service">
-                {(Object.keys(KINDS) as Kind[]).map((key) => <option key={key} value={key}>{KINDS[key]}</option>)}
-              </select>
-            </label>
-          </div>
-          <p className="p">News and offers go only to people who agreed to them. Use a service notice only for something about their account, order or the service.</p>
-          <label className="adm-field">Title<input className="inp" name="title" maxLength={80} required /></label>
-          <label className="adm-field">Message<textarea className="inp" name="message" rows={5} maxLength={1000} required /></label>
-          <label className="adm-field">Link (optional)<input className="inp" name="href" placeholder="/orders" maxLength={200} /></label>
-          <div className="adm-row" role="group" aria-label="How to send it">
-            <label><input type="checkbox" name="inApp" defaultChecked /> In-app notification (customers only)</label>
-            <label><input type="checkbox" name="email" defaultChecked={emailReady} disabled={!emailReady} /> Email</label>
-          </div>
-          <button type="submit" className="btn" style={{ alignSelf: "flex-start" }}>Send message</button>
-        </AdminForm>
+        <MessageForm counts={counts} emailReady={emailReady} to={to} />
       </div>
 
       <h2 className="h2">Sent</h2>
@@ -88,7 +68,21 @@ export default function ScreenMessages({ staff, banner, live, history, counts, e
                   <td><b>{b.title}</b><br />{b.text.length > 100 ? `${b.text.slice(0, 100)}…` : b.text}</td>
                   <td>{b.audience === "one" ? b.to : AUDIENCES[b.audience]}</td>
                   <td>{KINDS[b.kind]}</td>
-                  <td>{outcome(b)}</td>
+                  <td>
+                    {outcome(b)}
+                    {b.sendAt && !b.startedAt && !b.cancelled ? (
+                      <AdminForm action={cancelMessage} confirmText="Cancel this scheduled message?">
+                        <input type="hidden" name="id" value={b.id} />
+                        <button type="submit" className="btn2">Cancel</button>
+                      </AdminForm>
+                    ) : null}
+                    {b.failedTo?.length ? (
+                      <AdminForm action={retryMessage} confirmText={`Try the ${b.failedTo.length} failed emails again?`}>
+                        <input type="hidden" name="id" value={b.id} />
+                        <button type="submit" className="btn2">Try failed again</button>
+                      </AdminForm>
+                    ) : null}
+                  </td>
                   <td>{b.by}</td>
                   <td className="mono" style={{ color: "#5B6767" }}>{when(b.at)}</td>
                 </tr>

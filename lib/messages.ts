@@ -23,8 +23,15 @@ export type Broadcast = {
   by: string;
   at: string;
   people: number;
-  /** How it went. Missing while it is still being sent. */
+  /** How it went. Missing while it is waiting or still being sent. */
   result?: { notified: number; emailed: number; failed: number };
+  /** When it should go. Missing for one sent straight away. */
+  sendAt?: string;
+  /** Set once sending has begun, so it can only begin once. */
+  startedAt?: string;
+  cancelled?: boolean;
+  /** Addresses an email didn't reach, kept for trying again. */
+  failedTo?: string[];
 };
 
 /** A path on this site, or nothing. Returns null for anything else, such as another website. */

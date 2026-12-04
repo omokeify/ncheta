@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Shell } from "@/components/admin/Shell";
-import type { Staff } from "@/lib/shop";
+import type { Sales } from "@/lib/server/shop/sales";
+import { naira, type Staff } from "@/lib/shop";
 
 export type Dashboard = {
   staff: Staff;
   denied: boolean;
   orders: { today: number; toPrint: number; unpaid: number; stuck: number; attention: { id: string; issue: string }[] } | null;
   waitlist: { total: number; sources: [string, number][] } | null;
+  sales: Sales | null;
 };
 
 const Kpi = ({ label, value, colour, href }: { label: string; value: number; colour: string; href?: string }) => (
@@ -16,8 +18,24 @@ const Kpi = ({ label, value, colour, href }: { label: string; value: number; col
   </div>
 );
 
+const Bars = ({ title, rows, money }: { title: string; rows: [string, number][]; money?: boolean }) => {
+  const most = Math.max(1, ...rows.map((r) => r[1]));
+  return (
+    <div className="kpi" style={{ flex: "1 1 320px" }}>
+      <h2 className="h2">{title}</h2>
+      {rows.length ? rows.map(([name, value]) => (
+        <div className="bar" key={name}>
+          <span>{name}</span>
+          <i style={{ width: `${value ? Math.max(2, (value / most) * 45) : 0}%` }} />
+          <span>{money ? naira(value) : value}</span>
+        </div>
+      )) : <p className="p">No paid orders yet.</p>}
+    </div>
+  );
+};
+
 // Design: A-02 Dashboard
-export default function ScreenA02Dashboard({ staff, denied, orders, waitlist }: Dashboard) {
+export default function ScreenA02Dashboard({ staff, denied, orders, waitlist, sales }: Dashboard) {
   const most = waitlist?.sources[0]?.[1] ?? 1;
   return (
     <Shell screen="s-a-02" active="Dashboard" staff={staff} title="Today">
@@ -33,6 +51,25 @@ export default function ScreenA02Dashboard({ staff, denied, orders, waitlist }: 
         ) : null}
         {waitlist ? <Kpi label="Waitlist total" value={waitlist.total} colour="#E5FDCB" href="/admin/customers" /> : null}
       </div>
+      {sales ? (
+        <>
+          <h2 className="h2">Sales</h2>
+          <p className="p" style={{ fontSize: "13px" }}>Paid orders, including delivery, less anything cancelled.</p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "12px" }}>
+            {([["Today", sales.today], ["This month", sales.month], ["All time", sales.allTime], ["Refunds owed", sales.refundsOwed]] as const).map(([label, value]) => (
+              <div className="kpi" key={label}>
+                <p className="mono" style={{ margin: 0, color: "#3D4A4A" }}>{label}</p>
+                <p className="kpi-number adm-money">{naira(value)}</p>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
+            <Bars title="Last 14 days" rows={sales.days} money />
+            <Bars title="Last 6 months" rows={sales.months} money />
+            <Bars title="Copies sold by format" rows={sales.formats} />
+          </div>
+        </>
+      ) : null}
       <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
         {orders ? (
           <div className="kpi" style={{ flex: "1 1 420px" }}>

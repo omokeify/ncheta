@@ -6,11 +6,19 @@ import { optedOut } from "./optouts";
 import { allOrders } from "./orders";
 import { store } from "./store";
 
-export async function findOrders(status: string, q: string): Promise<Order[]> {
+/** `from` and `to` are yyyy-mm-dd, Lagos time, and may be empty. */
+export async function findOrders(status: string, q: string, from = "", to = ""): Promise<Order[]> {
   const code = parseBookCode(q);
-  const needle = q.trim().toUpperCase();
+  const needle = q.trim().toLowerCase();
+  const digits = /^[+\d\s()-]+$/.test(needle) ? needle.replace(/\D/g, "").replace(/^(234|0)/, "") : "";
+  const placed = (o: Order) => new Date(o.createdAt).toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
+  const matches = (o: Order) =>
+    !needle ||
+    o.bookCode === code ||
+    [o.id, o.email, o.address.name, o.title, o.tracking ?? ""].some((v) => v.toLowerCase().includes(needle)) ||
+    (digits.length >= 5 && o.address.phone.replace(/\D/g, "").includes(digits));
   return (await allOrders()).filter(
-    (o) => (!status || o.status === status) && (!needle || o.id.includes(needle) || o.bookCode === code),
+    (o) => (!status || o.status === status) && (!from || placed(o) >= from) && (!to || placed(o) <= to) && matches(o),
   );
 }
 
