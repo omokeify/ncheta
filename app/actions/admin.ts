@@ -2,11 +2,13 @@
 
 // Team console actions. Each one checks the staff member's role itself: pages being hidden is not enough.
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { parseTarget } from "@/lib/library";
 import { BANDS, COVERS, ROLES, SIZES, STATES, STATUS, priceKey, type CoverId, type Prices, type Role, type SizeId, type Status, type Zone } from "@/lib/shop";
 import { TEMPLATES, type TemplateId } from "@/components/studio/model";
-import { UserError } from "@/lib/server/config";
+import { UserError, supabaseConfig } from "@/lib/server/config";
 import { data } from "@/lib/server/data";
 import { sendEmail } from "@/lib/server/email";
 import { staffInvite } from "@/lib/server/mail/templates";
@@ -44,13 +46,31 @@ export async function staffLogin(previous: AdminState, form: FormData): Promise<
   const code = text(form, "code", 12).replace(/\D/g, "");
   try {
     const staff = await staffFor(target.value);
+    // Same answer, just as fast, whether or not the address is on the list, so it can't be used to find staff.
     if (!form.get("step")) {
-      // Same answer whether or not the address is on the list, so it can't be used to find staff.
-      if (staff) await data().sendCode(target, "email", "staff");
+      const send = async () => {
+        if (!staff) return;
+        try {
+          await data().sendCode(target, "email", "staff");
+        } catch (error) {
+          // Only a staff address can fail here (asked again too soon, say), so it is logged and not shown.
+          console.error("[ncheta] staff code not sent:", error instanceof Error ? error.message : error);
+        }
+      };
+      // Sent once the answer has gone. On this computer the code is shown on screen, so it must exist first.
+      if (supabaseConfig) after(send);
+      else await send();
       return { email: target.value, devCode: (await data().peekCode(target)) ?? undefined };
     }
+    // Checking a code takes longer for staff, so a refusal is never quicker than this.
+    const atLeast = new Promise((done) => setTimeout(done, 1500));
     const user = staff && code.length === 6 ? await data().verifyCode(target, code) : null;
-    if (!user) return { ...previous, email: target.value, error: "That code isn’t right, or it has expired." };
+    if (!user) {
+      await atLeast;
+      // A staff check may change cookies, which redraws the page and takes longer. Change one every time, to match.
+      (await cookies()).delete("ncheta_try");
+      return { ...previous, email: target.value, error: "That code isn’t right, or it has expired." };
+    }
     await recordLogin(staff!);
   } catch (error) {
     return { ...previous, ...problem(error) };
