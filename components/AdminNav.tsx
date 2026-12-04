@@ -10,6 +10,7 @@ const ITEMS = [
   ["Delivery zones", "/admin/zones", "M9 4l6 2 6-2v16l-6 2-6-2-6 2V6zM9 4v16M15 6v16"],
   ["Templates", "/admin/templates", "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"],
   ["Waitlist & customers", "/admin/customers", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"],
+  ["Messages", "/admin/messages", "M4 5h16v12H9l-5 4zM8 9h8M8 13h5"],
   ["Staff & roles", "/admin/staff", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"],
 ];
 
@@ -22,7 +23,7 @@ function Icon({ d, size = 20 }: { d: string; size?: number }) {
 }
 
 const NEEDS: Record<string, Permission> = {
-  Orders: "orders.view", Pricing: "pricing", "Delivery zones": "pricing", Templates: "pricing", "Waitlist & customers": "customers", "Staff & roles": "staff",
+  Orders: "orders.view", Pricing: "pricing", "Delivery zones": "pricing", Templates: "pricing", "Waitlist & customers": "customers", Messages: "customers", "Staff & roles": "staff",
 };
 
 export function AdminNav({ active, staff }: { active: string; staff: Staff }) {

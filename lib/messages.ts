@@ -1,0 +1,35 @@
+// Announcements and messages from the team: types shared by the console and the site.
+
+export type Announcement = { id: string; text: string; href: string; linkLabel: string; until: string; on: boolean; by: string };
+
+export const AUDIENCES = { customers: "All customers", waitlist: "The waitlist", everyone: "Customers and the waitlist", one: "One person" } as const;
+export type Audience = keyof typeof AUDIENCES;
+
+/** News goes only to people who agreed to marketing. A service notice goes to everyone chosen. */
+export const KINDS = { news: "News or offer", service: "Service notice" } as const;
+export type Kind = keyof typeof KINDS;
+
+export type Broadcast = {
+  id: string;
+  title: string;
+  text: string;
+  href: string;
+  audience: Audience;
+  /** The address, when the audience is one person. */
+  to: string;
+  kind: Kind;
+  inApp: boolean;
+  email: boolean;
+  by: string;
+  at: string;
+  people: number;
+  /** How it went. Missing while it is still being sent. */
+  result?: { notified: number; emailed: number; failed: number };
+};
+
+/** A path on this site, or nothing. Returns null for anything else, such as another website. */
+export function sitePath(raw: string): string | null {
+  const path = raw.trim();
+  if (!path) return "";
+  return /^\/(?![/\\])[^\s\\]*$/.test(path) ? path : null;
+}

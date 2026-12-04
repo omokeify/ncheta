@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { Behaviours } from "@/components/Behaviours";
 import { OfflineBanner } from "@/components/Offline";
 import "./design.css";
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Space+Mono:wght@400;700&display=swap" />
       </head>
       <body>
+        <AnnouncementBanner />
         {children}
         <Behaviours />
         <OfflineBanner />

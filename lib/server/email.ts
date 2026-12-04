@@ -14,6 +14,34 @@ function siteUrl() {
   return (process.env.NCHETA_SITE_URL || (host ? `https://${host}` : "")).replace(/\/$/, "");
 }
 
+/** Many emails at once, 100 to a request. Returns how many were accepted. */
+export async function sendEmails(list: { to: string; email: Email }[]): Promise<number> {
+  if (!emailReady) return 0;
+  let sent = 0;
+  for (let i = 0; i < list.length; i += 100) {
+    // Resend limits how often it may be asked.
+    if (i) await new Promise((done) => setTimeout(done, 600));
+    try {
+      const batch = list.slice(i, i + 100).map(({ to, email }) => {
+        const { subject, html, text } = render(email, { site: siteUrl(), replies: !!replyTo });
+        return { from, to, subject, html, text, ...(replyTo && { reply_to: replyTo }) };
+      });
+      const res = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST",
+        // One bad address must not hold back the other 99.
+        headers: { authorization: `Bearer ${key}`, "content-type": "application/json", "x-batch-validation": "permissive" },
+        body: JSON.stringify(batch),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok) console.error("[ncheta] emails not sent:", res.status);
+      else sent += batch.length - ((await res.json()).errors?.length ?? 0);
+    } catch (error) {
+      console.error("[ncheta] emails not sent:", error instanceof Error ? error.message : error);
+    }
+  }
+  return sent;
+}
+
 /** Returns false rather than throwing: a missed email must not undo what the person just did. */
 export async function sendEmail(to: string, email: Email): Promise<boolean> {
   if (!emailReady) return false;

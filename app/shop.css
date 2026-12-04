@@ -206,3 +206,18 @@ label.choice { display: flex; gap: 14px; align-items: flex-start; padding: 14px 
   .no-print, .offline-banner, .toast { display: none !important; }
   .table-card { border: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Announcements and messages. */
+.adm-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 14px; font-weight: 600; }
+.adm-row > .adm-field { flex: 1 1 200px; }
+.adm .adm-field .inp { width: 100%; min-width: 0; font-weight: 400; }
+.adm .adm-field textarea.inp { height: auto; padding: 10px 12px; resize: vertical; }
+.announcement { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 10px 12px 10px 16px; background: #B2FA63; color: #000000; font-size: 14px; line-height: 20px; }
+.announcement p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.announcement a { color: #000000; font-weight: 700; }
+.announcement button { flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.unsubscribe { max-width: 420px; margin: 0 auto; padding: 64px 20px; display: flex; flex-direction: column; gap: 12px; }
+.unsubscribe h1, .unsubscribe p { margin: 0; }
+.unsubscribe button { height: 48px; padding: 0 24px; border: 0; border-radius: 8px; background: #243838; color: #B2FA63; font: 700 16px var(--font-sans); cursor: pointer; }
+/* On a phone the console gives every card a full screen of height; these two only need their content. */
+.admin .main .kpi.adm-card { flex-basis: auto !important; }

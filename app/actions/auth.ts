@@ -7,6 +7,9 @@ import { UserError } from "@/lib/server/config";
 import { data, requireApiUser, type Channel } from "@/lib/server/data";
 import { takeNext } from "@/lib/server/next-page";
 import { PENDING, pendingSignIn } from "@/lib/server/pending";
+import { setOptOut } from "@/lib/server/shop/optouts";
+import type { Customer } from "@/lib/server/shop/reports";
+import { store } from "@/lib/server/shop/store";
 
 export type FormState = { error?: string; sent?: boolean };
 
@@ -77,6 +80,9 @@ export async function saveName(_: FormState, form: FormData): Promise<FormState>
 export async function setMarketingConsent(on: boolean) {
   const user = await requireApiUser();
   await data().updateProfile(user.id, { marketingConsent: on === true });
+  // The team's lists keep their own copy, and an earlier "stop" must follow the new choice.
+  await store().update<Customer>("customers", user.id, (c) => c && { ...c, marketingConsent: on === true });
+  if (user.email) await setOptOut(user.email, on !== true);
 }
 
 export async function signOut() {

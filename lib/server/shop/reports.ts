@@ -2,6 +2,7 @@
 import "server-only";
 import { listSignups } from "@/lib/waitlist-store";
 import { STATUS, parseBookCode, type Order } from "@/lib/shop";
+import { optedOut } from "./optouts";
 import { allOrders } from "./orders";
 import { store } from "./store";
 
@@ -56,7 +57,7 @@ export const peopleFilter = (raw: string): PeopleFilter => (Object.hasOwn(PEOPLE
 
 /** One row per email: someone who joined the waitlist and then ordered counts as a customer. */
 export async function people(show: PeopleFilter, q: string) {
-  const [signups, buyers] = await Promise.all([waitlist(), customers()]);
+  const [signups, buyers, off] = await Promise.all([waitlist(), customers(), optedOut()]);
   const byEmail = new Map<string, Person & { joined: boolean }>();
   for (const s of signups ?? []) {
     byEmail.set(s.email.toLowerCase(), { name: s.name, email: s.email, phone: s.phone, consent: s.marketingConsent, source: s.source || "Direct", type: "Waitlist", at: s.joinedAt, joined: true });
@@ -69,6 +70,7 @@ export async function people(show: PeopleFilter, q: string) {
   const needle = q.trim().toLowerCase();
   const digits = needle.replace(/\D/g, "").replace(/^0/, "");
   const rows = [...byEmail.values()]
+    .map((p) => ({ ...p, consent: p.consent && !off.has(p.email.toLowerCase()) }))
     .filter((p) => (show === "waitlist" ? p.joined : show === "customers" ? p.type === "Customer" : show === "consent" ? p.consent : true))
     .filter((p) => !needle || p.name.toLowerCase().includes(needle) || p.email.toLowerCase().includes(needle) || (digits.length >= 3 && p.phone.includes(digits)))
     .sort((a, b) => b.at.localeCompare(a.at));

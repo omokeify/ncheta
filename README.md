@@ -113,6 +113,10 @@ customer, original photo downloads), prices, delivery zones, waitlist and custom
 owner, operations, support, marketing. Staff log in with an emailed code and must be on the staff list.
 Refunds are made by hand in Paystack, then marked as sent here.
 
+**Messages** (owner and marketing): a site-wide announcement banner, and messages to customers,
+the waitlist or one person, in the app or by email. News goes only to people who agreed to marketing,
+with an unsubscribe link; service notices go to everyone chosen.
+
 **Local mode:** made-up test prices, a stand-in payment page where no money moves, and the first
 person to log in at `/admin/login` becomes owner. Orders are kept in `.data/shop.json`.
 
