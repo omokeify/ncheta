@@ -223,4 +223,10 @@ export const localData: Data = {
       return bookSummary(found);
     });
   },
+
+  async removeBook(ownerId, id) {
+    await change((db) => {
+      db.books = db.books?.filter((b) => b.id !== id || b.ownerId !== ownerId);
+    });
+  },
 };

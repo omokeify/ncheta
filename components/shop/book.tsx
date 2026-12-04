@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
+import { deleteBook } from "@/app/actions/books";
 import { setBookOpen } from "@/app/actions/shop";
 import { PAGE_H, PAGE_W, SinglePage } from "@/components/studio/PageView";
 import { isFront, type Book, type Photo, type Side } from "@/components/studio/model";
@@ -57,6 +58,34 @@ export function OpenToggle({ code, open }: { code: string; open: boolean }) {
       </div>
       <button type="button" className={open ? "toggle on" : "toggle"} role="switch" aria-checked={open} aria-label="Public viewing" disabled={busy}
         onClick={() => start(() => setBookOpen(code, !open))} />
+    </div>
+  );
+}
+
+/** Asks once more before the book goes. */
+export function DeleteBook({ id, title }: { id: string; title: string }) {
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, start] = useTransition();
+  const remove = () =>
+    start(async () => {
+      // Success moves to My books, so only a refusal comes back.
+      const result = await deleteBook(id);
+      if (result) setError(result.error);
+    });
+  if (!asking) {
+    return (
+      <button type="button" className="text-button danger" onClick={() => setAsking(true)}>Delete this book</button>
+    );
+  }
+  return (
+    <div role="group" aria-label="Delete this book" data-live>
+      <p className="p small">Delete “{title}” for good? Your photos stay in your library.</p>
+      {error ? <p className="form-error" role="alert">{error}</p> : null}
+      <div className="row">
+        <button type="button" className="text-button" disabled={busy} onClick={() => (setAsking(false), setError(""))}>Keep it</button>
+        <button type="button" className="text-button danger" disabled={busy} onClick={remove}>{busy ? "Deleting…" : "Yes, delete"}</button>
+      </div>
     </div>
   );
 }

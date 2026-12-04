@@ -32,7 +32,7 @@ const STORY = [
 
 const FOOTER: [string, [string, string][]][] = [
   ["navigate", [["home", "#top"], ["about", "/about"], ["faq", "/faqs"]]],
-  ["make", [["templates", "/create"], ["memory cards", "/cards"], ["family albums", "/albums/invite"]]],
+  ["make", [["templates", "/create"]]],
   ["help", [["delivery", "/delivery"], ["contact", "/contact"], ["terms", "/terms"], ["privacy", "/privacy"]]],
 ];
 
@@ -160,7 +160,6 @@ export default function HomeV3() {
           <div className="memory-words">
             <h2 className="title">the memory card</h2>
             <p className="sub">give the gift of memories</p>
-            <Pill href="/cards">explore memory cards</Pill>
           </div>
           <div className="memory-art">
             <Photo shot={["grandfather", "50% 30%"]} />
@@ -186,7 +185,6 @@ export default function HomeV3() {
           <div>
             <h2>make it a family affair</h2>
             <p>invite family by link to add their own photos to one shared album</p>
-            <Pill href="/albums/invite" tone="white">see family albums</Pill>
           </div>
         </section>
 

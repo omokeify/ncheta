@@ -1,14 +1,14 @@
 "use client";
 
 // The panels that slide up over the phone designer.
-import { type CSSProperties, type PointerEvent, type ReactNode, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { PhotoGrid } from "./PhotoPicker";
 import { Svg } from "./parts";
-import { PATTERNS, FONTS, patternImage, type FontId, type PatternId } from "@/components/studio/assets";
+import { FONTS, type FontId } from "@/components/studio/assets";
 import { cropped } from "@/components/studio/Objects";
 import {
-  BACKGROUNDS, COVER_STYLES, FILTERS, LAYOUTS, NO_CROP, TEMPLATES, isDark,
-  type Crop, type FilterId, type LayoutId, type Page, type Photo, type TemplateId,
+  FILTERS, LAYOUTS, NO_CROP,
+  type Crop, type FilterId, type LayoutId, type Page, type Photo,
 } from "@/components/studio/model";
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -29,7 +29,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-function Chips<T extends string>({ label, options, value, onPick }: { label: string; options: [T, string][]; value: T | undefined; onPick: (value: T) => void }) {
+export function Chips<T extends string>({ label, options, value, onPick }: { label: string; options: [T, string][]; value: T | undefined; onPick: (value: T) => void }) {
   return (
     <div className="ph-chips flush" role="group" aria-label={label}>
       {options.map(([id, name]) => (
@@ -325,7 +325,7 @@ export function LayoutSheet({
 
 export type WordField = { id: string; label: string; value: string; max: number; lines?: boolean; onChange: (value: string) => void };
 
-export function TextSheet({ fields, focus, font, onFont, onAdd, onClose }: { fields: WordField[]; focus?: string; /** Present on the cover only. */ font?: FontId; onFont?: (font: FontId) => void; onAdd?: () => void; onClose: () => void }) {
+export function TextSheet({ fields, focus, font, onFont, pages, onAddBox, onClose }: { fields: WordField[]; focus?: string; /** Present on the cover only. */ font?: FontId; onFont?: (font: FontId) => void; /** Which page a new text box goes on. */ pages?: ReactNode; onAddBox?: () => void; onClose: () => void }) {
   return (
     <Sheet title={onFont ? "Cover & text" : "Text"} onClose={onClose}>
       {fields.map((field) => (
@@ -350,66 +350,12 @@ export function TextSheet({ fields, focus, font, onFont, onAdd, onClose }: { fie
           </select>
         </label>
       ) : null}
-      {onAdd ? (
-        <button type="button" className="cta2" onClick={onAdd}>
-          Add a caption
-        </button>
-      ) : null}
-    </Sheet>
-  );
-}
-
-/* ---------- Background ---------- */
-
-export type Reach = "page" | "spread" | "book";
-
-export function BackgroundSheet({
-  page, sides, side, onSide, reach, onReach, onChange, cover, onClose,
-}: {
-  page: Page;
-  sides: [0 | 1, string][];
-  side: 0 | 1;
-  onSide: (side: 0 | 1) => void;
-  reach: Reach;
-  onReach: (reach: Reach) => void;
-  onChange: (change: Partial<Page>) => void;
-  /** Present when the front cover is the page being changed. */
-  cover?: { template: TemplateId; style: string; onTemplate: (id: TemplateId) => void; onStyle: (id: string) => void };
-  onClose: () => void;
-}) {
-  const swatch = (colour: string): CSSProperties => ({ backgroundColor: colour });
-  return (
-    <Sheet title="Background" onClose={onClose}>
-      {sides.length > 1 ? <Chips label="Which page" options={sides.map(([s, name]) => [String(s), name])} value={String(side)} onPick={(s) => onSide(Number(s) as 0 | 1)} /> : null}
-      <div className="ph-swatches" role="group" aria-label="Colour">
-        {BACKGROUNDS.map((colour) => (
-          <button key={colour} type="button" aria-label={colour} aria-pressed={page.bg.toUpperCase() === colour} style={swatch(colour)} onClick={() => onChange({ bg: colour })} />
-        ))}
-      </div>
-      <h3 className="ph-h3">Pattern</h3>
-      <div className="ph-patterns">
-        <button type="button" aria-pressed={!page.pattern} onClick={() => onChange({ pattern: undefined })}>
-          None
-        </button>
-        {(Object.keys(PATTERNS) as PatternId[]).map((id) => (
-          <button key={id} type="button" aria-label={PATTERNS[id].name} aria-pressed={page.pattern === id} style={{ backgroundColor: page.bg, backgroundImage: patternImage(id, isDark(page.bg)) }} onClick={() => onChange({ pattern: id })} />
-        ))}
-      </div>
-      <Chips<Reach> label="Apply to" options={[["page", "This page"], ["spread", "Both pages"], ["book", "Whole book"]]} value={reach} onPick={onReach} />
-      {cover ? (
+      {onAddBox ? (
         <>
-          <h3 className="ph-h3">Cover shape</h3>
-          <Chips label="Cover shape" options={COVER_STYLES.map((s) => [s.id, s.name])} value={cover.style} onPick={cover.onStyle} />
-          <label className="ph-field">
-            <span>Template (changes colours and layouts; your photos stay)</span>
-            <select value={cover.template} onChange={(e) => cover.onTemplate(e.target.value as TemplateId)}>
-              {(Object.keys(TEMPLATES) as TemplateId[]).map((id) => (
-                <option key={id} value={id}>
-                  {TEMPLATES[id].name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {pages}
+          <button type="button" className="cta2" onClick={onAddBox}>
+            Add a text box
+          </button>
         </>
       ) : null}
     </Sheet>

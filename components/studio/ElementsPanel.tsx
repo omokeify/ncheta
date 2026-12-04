@@ -122,9 +122,11 @@ type Props = {
   onGrids: () => void;
   /** Set while the next element chosen takes the place of the picked one. */
   onCancelReplace?: () => void;
+  /** On a phone there is no dragging, so the hints say what to tap. */
+  touch?: boolean;
 };
 
-export function ElementsPanel({ page, occasion, onAdd, onGraphic, onGrids, onCancelReplace }: Props) {
+export function ElementsPanel({ page, occasion, onAdd, onGraphic, onGrids, onCancelReplace, touch }: Props) {
   const has = (id: GraphicId) => (id === "corners" ? page.graphics.includes(id) : !!page.items?.some((i) => i.kind === "mark" && i.name === id));
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryId | null>(null);
@@ -183,13 +185,13 @@ export function ElementsPanel({ page, occasion, onAdd, onGraphic, onGrids, onCan
         {category === "lines" ? <Tiles className="el-grid two-up" items={LINE_ELEMENTS} onAdd={add} onUsed={remember} /> : null}
         {category === "words" ? (
           <>
-            <p className="hint">Add the words, then click them twice on the page to change them.</p>
+            <p className="hint">{touch ? "Add the words, then tap Edit to change them." : "Add the words, then click them twice on the page to change them."}</p>
             <Tiles className="el-grid two-up" items={WORD_ELEMENTS} onAdd={add} onUsed={remember} />
           </>
         ) : null}
         {category === "frames" ? (
           <>
-            <p className="hint">Add a frame, then drag a photo into it.</p>
+            <p className="hint">{touch ? "Add a frame, then choose its photo." : "Add a frame, then drag a photo into it."}</p>
             <h3 className="el-title">Borders</h3>
             <Tiles items={EDGE_ELEMENTS} onAdd={add} onUsed={remember} />
             <h3 className="el-title">Shapes</h3>
@@ -210,7 +212,7 @@ export function ElementsPanel({ page, occasion, onAdd, onGraphic, onGrids, onCan
         ) : null}
         {category === "marks" ? (
           <>
-            <p className="hint">Ready-placed touches for the selected page. Click one on the page to move, resize or recolour it. Click it here again to take it off.</p>
+            <p className="hint">{`Ready-placed touches for the selected page. ${touch ? "Tap" : "Click"} one on the page to move, resize or recolour it. ${touch ? "Tap" : "Click"} it here again to take it off.`}</p>
             <div className="gfx">
               {GRAPHICS.map((g) => (
                 <button key={g.id} type="button" aria-pressed={has(g.id)} onClick={() => onGraphic(g.id)}>

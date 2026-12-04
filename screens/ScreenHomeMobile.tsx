@@ -155,9 +155,6 @@ export default function ScreenHomeMobile() {
                   <h3 className="ch">
                     A birthday card that talks.
                   </h3>
-                  <Link className="pill" href="/cards">
-                    Explore Memory Cards
-                  </Link>
                 </div>
                 <div style={{"position": "absolute", "left": "50%", "marginLeft": "-110px", "bottom": "-30px", "width": "220px", "height": "200px", "background": "#FFFFFF", "borderRadius": "18px", "padding": "12px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "gap": "8px"} as CSSProperties}>
                   <div className="shot" style={{"height": "100px", "borderRadius": "999px 999px 0 0"} as CSSProperties}><Pic name="grandmother" pos="50% 48%" /></div>
@@ -186,9 +183,6 @@ export default function ScreenHomeMobile() {
                   <h3 className="ch">
                     Everyone adds their photos to one album.
                   </h3>
-                  <Link className="pill" href="/albums/invite">
-                    Family albums
-                  </Link>
                 </div>
                 <div style={{"position": "absolute", "left": "20px", "right": "20px", "bottom": "20px", "display": "grid", "gridTemplateColumns": "repeat(3, minmax(0, 1fr))", "gap": "8px"} as CSSProperties}>
                   <div className="shot ph" style={{"background": "#FFD3BC"} as CSSProperties}><Pic name="family" pos="50% 35%" /></div>

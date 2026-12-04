@@ -88,15 +88,18 @@ one book overwrite each other (last save wins).
 
 `/create` (template, photos, size and cover) then `/design?book=<id>`, logged in. It edits the same
 saved book as the Studio, with the same page drawing: add photos from the phone, swap, move, crop and
-zoom, filters, captions, the desktop's free photo boxes, layouts, pages, cover words, backgrounds,
-undo, preview and order. Wide screens are sent to the Studio. Code is in `components/phone/`.
+zoom, filters, layouts, pages, undo, preview and order. Templates, Elements, Backgrounds and the bar
+for the picked thing are the Studio's own components, so a change to them shows in both. Tap something
+to pick it up, drag it to move it and pull the handles to resize or turn it; tap it again for its words
+or photo. “Left” and “Right” show one page at a time, and there are guides and the book check (also
+run on Order). Wide screens are sent to the Studio. Code is in `components/phone/`.
 
-Not on the phone: adding or moving stickers, shapes and text boxes, and rotating a photo. Only the
-28 × 21 cm shape can be chosen.
+Not on the phone: using it without logging in, and the History list. Only the 28 × 21 cm shape can be
+chosen.
 
 ### Shop and admin
 
-**Customers:** My books, ordering (size, cover, copies, address, payment), order status, cancel and
+**Customers:** My books (a book with no order can be deleted), ordering (size, cover, copies, address, payment), order status, cancel and
 change address, reprint, in-app notifications, delivery information, and the public book page at
 `/book?code=NC-XXXX-XXXX` that the QR code opens. Only the cover is public until the owner turns on
 viewing, and visitors only ever get small copies of photos.
@@ -159,7 +162,9 @@ sits slightly to the side, on screen and in print.
 - Order updates by WhatsApp, SMS and email: notifications are in the app only.
 - Square page shapes: the designers draw 28 × 21 cm pages, so only that size can be ordered.
 - Template upload and publishing in the console (the screen is a sample).
-- The offline screen, Memory Cards and shared albums.
+- The offline screen, Memory Cards, shared albums, events, recap, voice notes, gifts, family tree and
+  WhatsApp upload. Their screens are still the design's samples (listed at `/screens`); the app's
+  menus and home pages no longer link to Memory Cards or shared albums.
 
 **Before any public deployment:**
 

@@ -211,4 +211,8 @@ export const supabaseData: Data = {
     const row = check(await admin().from("books").update({ ...content, updated_at: new Date().toISOString() }).eq("id", id).eq("owner_id", ownerId).select(BOOK_COLUMNS).maybeSingle());
     return row ? toBook(row as BookRow) : null;
   },
+
+  async removeBook(ownerId, id) {
+    check(await admin().from("books").delete().eq("id", id).eq("owner_id", ownerId));
+  },
 };

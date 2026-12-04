@@ -7,20 +7,21 @@ import { useRouter } from "next/navigation";
 import { saveStudioBook } from "@/app/actions/books";
 import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
-import { type Problem, FOLD, SAFE, checkBook, extent } from "./checks";
+import { type Problem, FOLD, SAFE, checkBook } from "./checks";
 import { type Size, blurryPhotos } from "@/lib/print";
-import { BookColours, scans } from "./colours";
-import { type Element, EDGES, elementsByIds } from "./elements";
+import { alignBox, inkFor, pageParts, pickedColours, resizing, toggleGraphic } from "./actions";
+import { BookColours } from "./colours";
+import { type Element, elementsByIds } from "./elements";
 import { ELEMENT_DRAG, ElementsPanel } from "./ElementsPanel";
 import { Handles } from "./Handles";
 import { Icon, type IconName } from "./icons";
 import {
   type Crop, type FilterId, type GraphicId, type Item, type ItemKind, type Page, type Photo, type Side, FILTERS, MAX_SPREADS, MIN_SPREADS, NO_CROP, SAMPLE_PHOTOS, TEMPLATES,
-  LAYOUTS, applyTemplate, autoFill, blankPage, bookColours, editPage, emptyBook, isDark, isFront, markItem, newId, newItem, pageCount, setLayout, setSlot, slotCount, spreadLabel, warnings,
+  LAYOUTS, applyTemplate, autoFill, blankPage, bookColours, editPage, emptyBook, isDark, isFront, newId, newItem, pageCount, setLayout, setSlot, slotCount, spreadLabel, warnings,
 } from "./model";
 import { CheckDialog, NewBookDialog, PhoneDialog, Preview } from "./Overlays";
 import { Mini, PAGE_H, PAGE_W, SPINE_W, SpreadView, spreadWidth, type Editing, type SlotRef } from "./PageView";
-import { BackgroundsPanel, type ColourPart, LayoutsPanel, PhotosPanel, TemplatesPanel, TextPanel, type Target } from "./Panels";
+import { BackgroundsPanel, LayoutsPanel, PhotosPanel, TemplatesPanel, TextPanel, type Target } from "./Panels";
 import { type Account, localFiles, renamePhotos, useAccountPhotos, useBook, useUploads } from "./store";
 import { type AlignTo, type ColourButton, Toolbar } from "./Toolbar";
 import { useCanvas } from "./useCanvas";
@@ -243,15 +244,9 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     canvas.add(side, kind, extra);
   }
 
-  /** Lines and words are drawn in whichever ink shows up on the page. */
-  function inkFor(element: Element, side: Side) {
-    if (!isDark(spread.pages[side].bg)) return {};
-    return element.kind === "line" ? { fill: "#FFFFFF" } : element.kind === "text" ? { style: { ...element.extra.style, colour: "#FFFFFF" } } : {};
-  }
-
   function addElement(element: Element) {
     const side = selection.side;
-    const ink = inkFor(element, side);
+    const ink = inkFor(element, spread.pages[side]);
     if (swapping) {
       canvas.swap(element, { ...element.extra, ...ink });
       setReplacing(null);
@@ -281,24 +276,13 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
       y: within(y, PAGE_H) - size.h / 2,
     };
     setReplacing(null);
-    addItem(side, element.kind, { ...element.extra, ...inkFor(element, side), ...at });
+    addItem(side, element.kind, { ...element.extra, ...inkFor(element, spread.pages[side]), ...at });
     if (element.kind === "photo") chooseTool("photos");
   }
 
-  /** Lines up the picked item with the safe area of its page. */
   function align(to: AlignTo) {
-    if (!item || !canvas.picked) return;
     // A text box is as tall as its words, which only the page knows.
-    const h = canvas.target?.offsetHeight || item.h;
-    const size = extent(item.w, h, item.turn);
-    const next = { ...canvas.box };
-    if (to === "left") next.x = SAFE + (size.w - item.w) / 2;
-    if (to === "centre") next.x = (PAGE_W - item.w) / 2;
-    if (to === "right") next.x = PAGE_W - SAFE - (size.w + item.w) / 2;
-    if (to === "top") next.y = SAFE + (size.h - h) / 2;
-    if (to === "middle") next.y = (PAGE_H - h) / 2;
-    if (to === "bottom") next.y = PAGE_H - SAFE - (size.h + h) / 2;
-    canvas.place(next);
+    if (item && canvas.picked) canvas.place(alignBox(canvas.box, to, canvas.target?.offsetHeight));
   }
 
   /* ---------- Pages ---------- */
@@ -363,70 +347,22 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     );
   }
 
-  /** Photo corners sit on the layout's photos; the other decorations are items. */
   function graphic(id: GraphicId) {
-    commit("Changed graphics", (b) =>
-      editPage(b, index, [selection.side], (p) => {
-        if (id === "corners") return { ...p, graphics: p.graphics.includes(id) ? [] : [id] };
-        const there = p.items?.some((i) => i.kind === "mark" && i.name === id);
-        return { ...p, items: there ? p.items!.filter((i) => !(i.kind === "mark" && i.name === id)) : [...(p.items ?? []), markItem(id, isDark(p.bg))] };
-      }),
-    );
+    commit("Changed graphics", (b) => editPage(b, index, [selection.side], (p) => toggleGraphic(p, id)));
   }
 
   /* ---------- Colours ---------- */
 
-  /** The other colours of the open page, for the Backgrounds panel. */
-  function pageParts(): ColourPart[] {
-    const p = spread.pages[selection.side];
-    const front = isFront(index, selection.side);
-    const part = (name: string, key: "patternColour" | "mountColour" | "cornerColour" | "accent" | "spineColour", fallback?: string): ColourPart => ({
-      name,
-      value: p[key] ?? fallback,
-      onChange: (colour, merge) => (key === "patternColour" ? background({ [key]: colour }, merge && `${merge}-${key}`) : onPage("Changed a colour", (old) => ({ ...old, [key]: colour }), selection.side, merge && `${merge}-${key}`)),
-    });
-    const shape = LAYOUTS[p.layout].shape;
-    return [
-      ...(p.pattern ? [part("Pattern", "patternColour")] : []),
-      ...(front ? [part("Cover shape", "accent", TEMPLATES[book.template].arch), part("Spine", "spineColour", p.bg)] : []),
-      ...(!front && (shape === "polaroid" || shape === "matted") ? [part("Photo borders", "mountColour", "#FFFFFF")] : []),
-      ...(!front && p.graphics.includes("corners") ? [part("Photo corners", "cornerColour", "#000000")] : []),
-    ];
-  }
-
-  /** The colour buttons for whatever is picked, apart from its words. */
-  function pickedColours(): ColourButton[] {
+  function colours(): ColourButton[] {
     if (!canvas.picked) return [];
     const side = canvas.picked.side;
-    const unscannable = "Too faint to scan. The code must be much darker than its background.";
-    const code = (ink: string | undefined, back: string | undefined, set: (change: { ink?: string; back?: string }, merge?: string) => void): ColourButton[] => [
-      { label: "Code colour", value: ink ?? "#000000", onChange: (c, merge) => set({ ink: c }, merge), onClear: () => set({ ink: undefined, back: undefined }), refuse: (c) => (scans(c, back ?? "#FFFFFF") ? undefined : unscannable) },
-      { label: "Code background", value: back ?? "#FFFFFF", onChange: (c, merge) => set({ back: c }, merge), onClear: () => set({ ink: undefined, back: undefined }), refuse: (c) => (scans(ink ?? "#000000", c) ? undefined : unscannable) },
-    ];
-    if (canvas.picked.id === "qr") {
-      const p = spread.pages[side];
-      return code(p.qrColours?.ink, p.qrColours?.back, (change, merge) => onPage("Changed a colour", (old) => ({ ...old, qrColours: { ...old.qrColours, ...change } }), side, merge && `${merge}-qr`));
-    }
-    if (!item) return [];
-    const set = (change: Partial<Item>, merge?: string) => canvas.changeItem(side, item.key, change, merge && `${merge}-${Object.keys(change)[0]}`, "Changed a colour");
-    const fill = (label: string, fallback?: string): ColourButton => ({ label, value: item.fill ?? fallback, onChange: (c, merge) => set({ fill: c }, merge) });
-    const back = (label: string): ColourButton => ({ label, value: item.back, onChange: (c, merge) => set({ back: c }, merge) });
-    if (item.kind === "rect" || item.kind === "ellipse" || item.kind === "shape") return [fill("Shape colour")];
-    if (item.kind === "line") return [fill("Line colour")];
-    if (item.kind === "qr") return code(item.fill, item.back, (change, merge) => set({ ...("ink" in change ? { fill: change.ink } : {}), ...("back" in change ? { back: change.back } : {}) }, merge));
-    if (item.kind === "photo" && item.edge && item.edge in EDGES) {
-      const drawn = { white: "#FFFFFF", polaroid: "#FFFFFF", gold: "#C99A2E", double: "#243838", shadow: "#000000", tape: "#F6D77A", film: "#111111", corners: "#243838", mat: "#FFFFFF", soft: "#FFFFFF" }[item.edge as keyof typeof EDGES];
-      return [{ ...fill("Border colour", drawn), onClear: () => set({ fill: undefined }) }];
-    }
-    if (item.kind !== "mark") return [];
-    if (item.name === "word") return [fill("Border colour"), back("Background colour")];
-    if (item.name === "uli")
-      return [["Dot colour", "#FF7833"], ["Arch colour", "#000000"], ["Bars colour", "#243838"]].map(([label, drawn]) => ({
-        label,
-        value: item.colours?.[drawn] ?? drawn,
-        onChange: (c, merge) => set({ colours: { ...item.colours, [drawn]: c } }, merge && `${merge}-${drawn}`),
-      }));
-    return [fill("Colour")];
+    return pickedColours(
+      spread.pages[side],
+      canvas.picked.id,
+      item,
+      (label, change, merge) => onPage(label, change, side, merge),
+      (change, merge) => canvas.changeItem(side, item!.key, change, merge, "Changed a colour"),
+    );
   }
 
   /** The buttons beside each page. They add to that page. */
@@ -570,7 +506,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     </div>
   );
 
-  const resize = !item ? "none" : item.kind === "text" || item.kind === "line" || (item.kind === "mark" && item.name === "word") ? "width" : item.kind === "sticker" || item.kind === "qr" || (item.kind === "mark" && item.name === "dot") || (item.kind === "photo" && item.name) ? "ratio" : "free";
+  const resize = resizing(item);
 
   const checking = overlay === "check" || overlay === "order-check";
   const problems: Problem[] = checking ? checkBook(book, photos) : [];
@@ -712,7 +648,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
                 onAll={() => setAllPages(!allPages)}
                 onBackground={(bg, merge) => background({ bg }, merge)}
                 onPattern={(pattern) => background({ pattern })}
-                parts={pageParts()}
+                parts={pageParts(spread.pages[selection.side], isFront(index, selection.side), book.template, background, (label, change, merge) => onPage(label, change, selection.side, merge))}
               />
             ) : null}
             {tool === "elements" ? (
@@ -827,7 +763,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
                       ? { style: canvas.style, font: canvas.font, units: canvas.placing?.units ?? 12, bold: canvas.placing?.bold ?? false, onStyle: canvas.setStyle, onFont: canvas.setFont, onAll: canvas.styleAll }
                       : undefined
                   }
-                  colours={pickedColours()}
+                  colours={colours()}
                   sticker={
                     item?.kind === "sticker"
                       ? { name: item.name!, colours: item.colours, onColours: (colours, merge) => canvas.changeItem(canvas.picked!.side, item.key, { colours }, merge && `${merge}-sticker`, "Changed a colour") }

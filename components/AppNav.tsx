@@ -5,7 +5,6 @@ const ITEMS = [
   { label: "Library", href: "/library", d: "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5" },
   { label: "Books", href: "/books", d: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11" },
   { label: "Create", href: "/create", d: "M12 5v14M5 12h14" },
-  { label: "Cards", href: "/cards", d: "M4 6h16v12H4zM4 10h16" },
   { label: "Account", href: "/account", d: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
 ];
 

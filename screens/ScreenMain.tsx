@@ -262,9 +262,6 @@ export default function ScreenMain() {
                   <h3 className="ch">
                     A birthday card that talks.
                   </h3>
-                  <Link className="pill" href="/cards">
-                    Explore Memory Cards
-                  </Link>
                 </div>
                 <div style={{"position": "absolute", "left": "50%", "marginLeft": "-150px", "bottom": "-40px", "width": "300px", "height": "330px", "background": "#FFFFFF", "borderRadius": "24px", "boxShadow": "0 24px 48px rgba(36,56,56,.25)", "padding": "16px", "display": "flex", "flexDirection": "column", "gap": "12px"} as CSSProperties}>
                   <div className="shot" style={{"height": "150px", "borderRadius": "999px 999px 0 0", "background": "#B2A1FF", "position": "relative"} as CSSProperties}>
@@ -323,9 +320,6 @@ export default function ScreenMain() {
                   <h3 className="ch">
                     Everyone adds their photos to one album.
                   </h3>
-                  <Link className="pill" href="/albums/invite">
-                    Family albums
-                  </Link>
                 </div>
                 <div className="g4" style={{"position": "absolute", "left": "40px", "right": "40px", "bottom": "32px", "display": "grid", "gap": "10px"} as CSSProperties}>
                   <div className="shot ph" style={{"background": "#FFD3BC"} as CSSProperties}><Pic name="family" pos="50% 35%" /></div>

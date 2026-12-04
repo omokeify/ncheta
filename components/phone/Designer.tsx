@@ -5,24 +5,37 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Mini, PAGE_H, SpreadView, spreadWidth, type Editing } from "@/components/studio/PageView";
+import { ElementsPanel } from "@/components/studio/ElementsPanel";
+import { Handles } from "@/components/studio/Handles";
+import { CheckDialog } from "@/components/studio/Overlays";
+import { Mini, PAGE_H, PAGE_W, SpreadView, spreadWidth, type Editing } from "@/components/studio/PageView";
+import { BackgroundsPanel, TemplatesPanel } from "@/components/studio/Panels";
+import { Toolbar, type AlignTo } from "@/components/studio/Toolbar";
+import { alignBox, inkFor, pageParts, pickedColours, resizing, toggleGraphic } from "@/components/studio/actions";
+import { BookColours } from "@/components/studio/colours";
+import { FOLD, SAFE, checkBook } from "@/components/studio/checks";
+import type { Element } from "@/components/studio/elements";
+import { useCanvas } from "@/components/studio/useCanvas";
 import { type Account, useAccountPhotos, useBook } from "@/components/studio/store";
 import {
-  NO_CROP, TEMPLATES, applyTemplate, autoFill, editPage, holdsWords, isFront, pageCount, setLayout, spreadLabel, usage,
-  type Book, type CoverStyle, type Crop, type Page, type Photo, type Side,
+  NO_CROP, TEMPLATES, applyTemplate, autoFill, bookColours, editPage, holdsWords, isFront, pageCount, setLayout, spreadLabel, usage, isDark,
+  type Book, type Crop, type Page, type Photo, type Side,
 } from "@/components/studio/model";
 import { MAX_PAGES, MIN_PAGES, addPages, allPlaces, copyPages, editItem, movePages, photoAt, putPhoto, samePlace, swapPhotos, type Place } from "./book";
 import { useAdding } from "./PhotoPicker";
 import { Preview, useSwipe } from "./Preview";
-import { Scaled } from "./Scaled";
 import { Svg } from "./parts";
-import { BackgroundSheet, LayoutSheet, PhotoSheet, PhotosSheet, PickSheet, Sheet, TextSheet, type Reach, type WordField } from "./sheets";
+import { Chips, LayoutSheet, PhotoSheet, PhotosSheet, PickSheet, Sheet, TextSheet, type WordField } from "./sheets";
 import { usePhotoSizes } from "./useLowPhotos";
 import { blurryPhotos } from "@/lib/print";
 
 export type SheetName = "photos" | "layout" | "text" | "background" | "preview";
 
-type Open = { name: SheetName } | { name: "photo" | "pick"; at: Place } | { name: "words"; side: Side; id: string } | { name: "item"; side: Side; id: string } | null;
+type Open =
+  | { name: SheetName | "templates" | "elements" | "check" | "order-check"; /** Elements only: swap the picked one. */ replace?: boolean }
+  | { name: "photo" | "pick"; at: Place }
+  | { name: "words"; id: string }
+  | null;
 
 export function Designer({ account, first }: { account: Account; first?: SheetName }) {
   const router = useRouter();
@@ -33,15 +46,34 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
   const [open, setOpen] = useState<Open>(first ? { name: first } : null);
   /** The photo being moved, until a space is tapped for it. */
   const [moving, setMoving] = useState<Place | null>(null);
-  const [reach, setReach] = useState<Reach>("page");
+  const [allPages, setAllPages] = useState(false);
+  /** One page filling the width, to work on small things; null shows the pair. */
+  const [zoomed, setZoomed] = useState<Side | null>(null);
+  const [guides, setGuides] = useState(false);
   const [aspect, setAspect] = useState(4 / 3);
   const [ordering, setOrdering] = useState({ busy: false, error: "" });
   const stage = useRef<HTMLDivElement>(null);
+  const fit = useRef<HTMLDivElement>(null);
+  /** Where a finger went down on the picked object. */
+  const held = useRef<{ x: number; y: number } | null>(null);
+  const [width, setWidth] = useState(0);
 
   // Undo can remove the pages that were open.
   const index = Math.min(chosen, book.spreads.length - 1);
   const spread = book.spreads[index];
   const cover = index === 0;
+  const canvas = useCanvas({ book, index, commit, shown: true });
+  const item = canvas.item;
+  const colours = useMemo(() => bookColours(book), [book]);
+
+  // How wide the pages can be drawn. The stage is not there until the book is open.
+  useLayoutEffect(() => {
+    const el = fit.current;
+    if (!el) return;
+    const watcher = new ResizeObserver(() => setWidth(el.clientWidth));
+    watcher.observe(el);
+    return () => watcher.disconnect();
+  }, [ready]);
 
   const spots = useMemo(() => allPlaces(book), [book]);
   const filled = spots.flatMap((at) => photoAt(book, at) ?? []);
@@ -61,9 +93,17 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
   const go = (next: number) => {
     setIndex(Math.min(book.spreads.length - 1, Math.max(0, next)));
     setSide(1);
+    setZoomed((z) => (z === null ? null : 1));
+    canvas.clear();
   };
   const close = () => setOpen(null);
   const swipe = useSwipe((by) => go(index + by));
+  /** Shows one page, or both, and acts on the page shown. */
+  const show = (next: Side | null) => {
+    setZoomed(next);
+    if (next !== null) setSide(next);
+    canvas.clear();
+  };
 
   /* ---------- Photos ---------- */
 
@@ -82,6 +122,7 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
 
   function tap(at: Place) {
     setSide(at.side);
+    if (at.item === undefined) canvas.clear();
     if (moving) {
       if (!samePlace(moving, at)) commit("Moved a photo", (b) => swapPhotos(b, moving, at));
       return setMoving(null);
@@ -117,9 +158,6 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
 
   /* ---------- Words ---------- */
 
-  const onPage = (label: string, s: Side, change: (p: Page) => Page, merge?: string) =>
-    commit(label, (b) => editPage(b, index, [s], change), merge && `${merge}-${index}-${s}`);
-
   const caption = (s: Side, label: string): WordField => ({
     id: `caption-${s}`, label, value: spread.pages[s].caption ?? "", max: 160, lines: true,
     onChange: (value) => onPage("Wrote a caption", s, (p) => ({ ...p, caption: value }), "caption"),
@@ -141,25 +179,24 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
     return [caption(0, "Caption, left page"), caption(1, "Caption, right page"), ...boxes];
   }
 
-  /** A tap on something placed on a page, or on the page's own words. */
+  const isWords = (s: Side, id: string) => id === "title" || id === "kicker" || id === "spine" || id === "caption" || holdsWords(spread.pages[s].items?.find((i) => i.key === id));
+  const openWords = (s: Side, id: string) => setOpen({ name: "words", id: id === "caption" ? `caption-${s}` : id });
+
+  /** The first tap picks something up, to move, resize or change it. The next opens its words or photo. */
   function pressed(s: Side, id: string) {
     setSide(s);
-    const item = spread.pages[s].items?.find((i) => i.key === id);
-    // Something locked can only be unlocked.
-    if (item?.locked) return moving ? undefined : setOpen({ name: "item", side: s, id });
-    if (item?.kind === "photo") return tap({ spread: index, side: s, item: id });
-    if (moving) return;
-    if (id === "title" || id === "kicker" || id === "spine") return setOpen({ name: "words", side: s, id });
-    if (id === "caption") return setOpen({ name: "words", side: s, id: `caption-${s}` });
-    if (item && holdsWords(item)) return setOpen({ name: "words", side: s, id });
-    setOpen({ name: "item", side: s, id });
+    const there = spread.pages[s].items?.find((i) => i.key === id);
+    if (moving) return there?.kind === "photo" && !there.locked ? tap({ spread: index, side: s, item: id }) : undefined;
+    // The spine is too narrow to hold handles.
+    if (id === "spine") return openWords(s, id);
+    if (canvas.picked?.side !== s || canvas.picked.id !== id) return canvas.pick(s, id);
+    if (there?.locked) return;
+    if (there?.kind === "photo") return tap({ spread: index, side: s, item: id });
+    if (isWords(s, id)) openWords(s, id);
   }
 
   const editing: Editing = {
-    picked:
-      open?.name === "item" || open?.name === "words" ? { side: open.side, id: open.id.replace(/-\d$/, "") }
-      : photoPlace?.item !== undefined ? { side: photoPlace.side, id: photoPlace.item }
-      : null,
+    picked: canvas.picked,
     typing: false,
     press: () => {},
     click: (s, id) => pressed(s, id),
@@ -174,16 +211,40 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
       return at?.slot ?? null;
     })(),
     select: (s, slot) => {
-      if (slot === null) return setSide(s);
-      tap({ spread: index, side: s, slot });
+      if (slot !== null) return tap({ spread: index, side: s, slot });
+      setSide(s);
+      canvas.clear();
     },
   };
+
+  /* ---------- Things added to a page ---------- */
+
+  function addElement(element: Element, replace?: boolean) {
+    const ink = inkFor(element, spread.pages[side]);
+    if (replace) {
+      canvas.swap(element, { ...element.extra, ...ink });
+      return close();
+    }
+    const key = canvas.add(side, element.kind, { ...element.extra, ...ink });
+    canvas.stopTyping();
+    if (zoomed !== null) setZoomed(side);
+    // A new frame is waiting for its photo.
+    if (element.kind === "photo") setOpen({ name: "pick", at: { spread: index, side, item: key } });
+    else close();
+  }
+
+  function addTextBox() {
+    const key = canvas.add(side, "text", { w: 260, style: { px: 14, align: "center", ...(isDark(spread.pages[side].bg) ? { colour: "#FFFFFF" } : {}) } });
+    canvas.stopTyping();
+    setOpen({ name: "words", id: key });
+  }
 
   /* ---------- Pages, layout and background ---------- */
 
   // The front cover takes no layout, so layout tools act on the back there.
   const layoutSide: Side = cover ? 0 : side;
   const sides: [Side, string][] = cover ? [[0, "Back cover"], [1, "Front cover"]] : [[0, "Left page"], [1, "Right page"]];
+  const sideChips = <Chips label="Which page" options={sides.map(([s, name]) => [String(s), name])} value={String(side)} onPick={(s) => (zoomed === null ? setSide(Number(s) as Side) : show(Number(s) as Side))} />;
 
   const pageActions = [
     {
@@ -208,17 +269,25 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
     },
   ];
 
-  function background(change: Partial<Page>) {
-    commit("Changed background", (b) => {
-      if (reach === "book") return { ...b, spreads: b.spreads.map((s) => ({ ...s, pages: [{ ...s.pages[0], ...change }, { ...s.pages[1], ...change }] })) };
-      return editPage(b, index, reach === "spread" ? [0, 1] : [side], (p) => ({ ...p, ...change }));
-    });
+  const onPage = (label: string, s: Side, change: (p: Page) => Page, merge?: string) =>
+    commit(label, (b) => editPage(b, index, [s], change), merge && `${merge}-${index}-${s}`);
+
+  function background(change: Partial<Page>, merge?: string) {
+    commit(
+      "Changed background",
+      (b) => {
+        if (!allPages) return editPage(b, index, [side], (p) => ({ ...p, ...change }));
+        return { ...b, spreads: b.spreads.map((s) => ({ ...s, pages: [{ ...s.pages[0], ...change }, { ...s.pages[1], ...change }] })) };
+      },
+      merge && `${merge}-${index}-${side}`,
+    );
   }
 
   /* ---------- Ordering ---------- */
 
   // The shop reads the saved book, so everything is saved before going there.
   async function order() {
+    setOpen({ name: "preview" });
     setOrdering({ busy: true, error: "" });
     if (await flush()) return router.push(`/order?book=${account.bookId}`);
     setOrdering({ busy: false, error: "Your latest changes aren’t saved yet. Check your connection and try again." });
@@ -227,10 +296,23 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
   if (!ready) return <p className="p ph-pad">Opening your book…</p>;
 
   const front = spread.pages[1];
-  const item = open?.name === "item" ? spread.pages[open.side].items?.find((i) => i.key === open.id) : undefined;
-  const wordsFor = open?.name === "words" ? textFields() : null;
+  const wordsFor = open?.name === "words" ? textFields().filter((f) => f.id === open.id) : null;
+  const listing = open?.name === "check" || open?.name === "order-check";
+  const problems = listing ? checkBook(book, full) : [];
+
+  const pageWidth = zoomed === null ? spreadWidth(index) : PAGE_W;
+  const scale = width / pageWidth;
+  const offset = zoomed === 1 ? spreadWidth(index) - PAGE_W : 0;
+  const picked = canvas.target && canvas.picked ? canvas.picked : null;
+  // The parts of each page that are safe to put words on.
+  const guideBoxes = ([0, 1] as const).map((s) => {
+    const left = s === 1 && !cover ? FOLD : SAFE;
+    const right = s === 0 && !cover ? FOLD : SAFE;
+    return { s, left: (s ? spreadWidth(index) - PAGE_W : 0) + left, width: PAGE_W - left - right };
+  });
 
   return (
+    <BookColours.Provider value={colours}>
     <div className="ph ph-designer" data-live>
       <header className="ph-head">
         <Link className="back" href="/books" aria-label="Back to my books">
@@ -284,18 +366,78 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
         </p>
       ) : null}
 
-      <main className="ph-stage" {...swipe}>
+      <div className="ph-view">
+        <div className="seg" role="group" aria-label="Show">
+          {([[null, "Both"], [0, cover ? "Back" : "Left"], [1, cover ? "Front" : "Right"]] as const).map(([value, label]) => (
+            <button key={label} type="button" className={zoomed === value ? "on" : undefined} aria-pressed={zoomed === value} onClick={() => show(value)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className={guides ? "chip on" : "chip"} aria-pressed={guides} onClick={() => setGuides(!guides)}>
+          Guides
+        </button>
+        <button type="button" className="chip" onClick={() => (canvas.clear(), setOpen({ name: "check" }))}>
+          Check
+        </button>
+      </div>
+
+      {/* A sideways drag moves the picked thing, so it only turns the page when nothing is picked. */}
+      <main
+        className="ph-stage"
+        {...(canvas.picked ? {} : swipe)}
+        onClick={(e) => {
+          if (!(e.target as HTMLElement).closest(".pspread, .moveable-control-box, button")) canvas.clear();
+        }}
+      >
         <p className="mono">{cover ? "Cover · back and front" : `Pages ${spreadLabel(index)} of ${pageCount(book)}`}</p>
         <div ref={stage}>
-          <Scaled width={spreadWidth(index)} height={PAGE_H} className="ph-paper">
-            <SpreadView key={spread.id} spread={spread} index={index} book={book} photos={full} editing={editing} />
-          </Scaled>
+          <div ref={fit}>
+            <div
+              className="board"
+              ref={canvas.board}
+              style={{ height: PAGE_H * scale, visibility: width ? undefined : "hidden" }}
+              // The handles swallow the click on what they hold, so a second tap is read from the finger itself.
+              onPointerDownCapture={(e) => (held.current = canvas.target?.contains(e.target as Node) ? { x: e.clientX, y: e.clientY } : null)}
+              onPointerUpCapture={(e) => {
+                const from = held.current;
+                const on = canvas.picked;
+                held.current = null;
+                if (from && on && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 6) setTimeout(() => pressed(on.side, on.id), 50);
+              }}
+            >
+              <div className="ph-paper">
+                <div style={{ width: spreadWidth(index), height: PAGE_H, transform: `scale(${scale}) translateX(${-offset}px)`, transformOrigin: "0 0" }}>
+                  <SpreadView key={spread.id} spread={spread} index={index} book={book} photos={full} editing={editing} />
+                  {guides ? (
+                    <div className="guides" aria-hidden="true">
+                      {guideBoxes.map((g) => (
+                        <span key={g.s} className="safe" style={{ left: g.left, width: g.width, top: SAFE, height: PAGE_H - SAFE * 2 }} />
+                      ))}
+                      {cover ? null : <span className="gutter" style={{ left: PAGE_W - FOLD, width: FOLD * 2 }} />}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+              <Handles
+                ref={canvas.moveable}
+                // Taken away while a panel is open, or they would take the first tap on it.
+                target={open || canvas.picked?.id === "spine" ? null : canvas.target}
+                free={!!item}
+                box={canvas.box}
+                movable={!item?.locked}
+                resize={item?.locked ? "none" : resizing(item)}
+                onBusy={canvas.setBusy}
+                onChange={(next) => canvas.place(next)}
+              />
+            </div>
+          </div>
         </div>
         <div className="ph-turn">
           <button type="button" className="back" aria-label="Previous pages" disabled={cover} onClick={() => go(index - 1)}>
             <Svg name="back" />
           </button>
-          <p>Tap a photo to swap, crop or caption</p>
+          <p>{picked ? "Drag to move. Pull a corner to resize." : "Tap a photo to change it, or tap words and stickers to move them"}</p>
           <button type="button" className="back" aria-label="Next pages" disabled={index === book.spreads.length - 1} onClick={() => go(index + 1)}>
             <Svg name="next" />
           </button>
@@ -304,21 +446,72 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
 
       <Strip book={book} photos={small} index={index} onGo={go} />
 
-      <nav className="ph-tools" aria-label="Tools">
-        {(
-          [
-            ["photos", "Photos"],
-            ["layout", "Layout"],
-            ["text", "Text"],
-            ["background", "Background"],
-          ] as const
-        ).map(([name, label]) => (
-          <button key={name} type="button" onClick={() => (setMoving(null), setOpen({ name }))}>
-            <Svg name={name} />
-            {label}
-          </button>
-        ))}
-      </nav>
+      {picked ? (
+        // The desktop's own bar for what is picked, laid along the bottom of the phone.
+        <div className="studio ph-picked">
+          <div className="ph-picked-head">
+            <button type="button" className="chip on" onClick={canvas.clear}>
+              Done
+            </button>
+            {item?.kind === "photo" && !item.locked ? (
+              <button type="button" className="chip" onClick={() => tap({ spread: index, side: picked.side, item: item.key })}>
+                Choose or crop photo
+              </button>
+            ) : null}
+            {isWords(picked.side, picked.id) && !item?.locked ? (
+              <button type="button" className="chip" onClick={() => openWords(picked.side, picked.id)}>
+                Edit words
+              </button>
+            ) : null}
+          </div>
+          <Toolbar
+            key={`${picked.side}:${picked.id}`}
+            ref={canvas.bar}
+            style={{}}
+            text={
+              canvas.isText
+                ? { style: canvas.style, font: canvas.font, units: canvas.placing?.units ?? 12, bold: canvas.placing?.bold ?? false, onStyle: canvas.setStyle, onFont: canvas.setFont, onAll: canvas.styleAll }
+                : undefined
+            }
+            colours={pickedColours(
+              spread.pages[picked.side],
+              picked.id,
+              item,
+              (label, change, merge) => onPage(label, picked.side, change, merge),
+              (change, merge) => canvas.changeItem(picked.side, item!.key, change, merge, "Changed a colour"),
+            )}
+            sticker={item?.kind === "sticker" ? { name: item.name!, colours: item.colours, onColours: (next, merge) => canvas.changeItem(picked.side, item.key, { colours: next }, merge && `${merge}-sticker`, "Changed a colour") } : undefined}
+            opacity={item && item.kind !== "text" && item.kind !== "photo" && item.kind !== "qr" ? { value: item.opacity ?? 1, onChange: (opacity) => canvas.changeItem(picked.side, item.key, { opacity }, "opacity") } : undefined}
+            onReplace={item && item.kind !== "text" ? () => (setSide(picked.side), setOpen({ name: "elements", replace: true })) : undefined}
+            onForward={item ? () => canvas.layer(1) : undefined}
+            onBackward={item ? () => canvas.layer(-1) : undefined}
+            onDuplicate={item ? canvas.duplicate : undefined}
+            onReset={canvas.movedRole ? canvas.reset : undefined}
+            onDelete={canvas.remove}
+            onAlign={item ? (to: AlignTo) => canvas.place(alignBox(canvas.box, to, canvas.target?.offsetHeight)) : undefined}
+            locked={item?.locked}
+            onLock={item ? canvas.setLocked : undefined}
+          />
+        </div>
+      ) : (
+        <nav className="ph-tools" aria-label="Tools">
+          {(
+            [
+              ["photos", "Photos"],
+              ["templates", "Templates"],
+              ["elements", "Elements"],
+              ["layout", "Layout"],
+              ["text", "Text"],
+              ["background", "Background"],
+            ] as const
+          ).map(([name, label]) => (
+            <button key={name} type="button" onClick={() => (setMoving(null), setOpen({ name }))}>
+              <Svg name={name} />
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
       {adding.field}
 
       {open?.name === "photo" && photo ? (
@@ -375,63 +568,74 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
           fields={textFields()}
           font={cover ? (book.font ?? TEMPLATES[book.template].font) : undefined}
           onFont={cover ? (font) => commit("Changed the lettering", (b) => ({ ...b, font })) : undefined}
+          pages={sideChips}
+          onAddBox={addTextBox}
           onClose={close}
         />
       ) : null}
-      {open?.name === "words" && wordsFor ? <TextSheet key={open.id} fields={wordsFor.filter((f) => f.id === open.id)} focus={open.id} onClose={close} /> : null}
+      {wordsFor?.length ? <TextSheet key={wordsFor[0].id} fields={wordsFor} focus={wordsFor[0].id} onClose={close} /> : null}
 
-      {open?.name === "background" ? (
-        <BackgroundSheet
-          page={spread.pages[side]}
-          sides={sides}
-          side={side}
-          onSide={setSide}
-          reach={reach}
-          onReach={setReach}
-          onChange={background}
-          cover={
-            isFront(index, side)
-              ? {
-                  template: book.template,
-                  style: front.coverStyle ?? TEMPLATES[book.template].style,
-                  onTemplate: (id) => commit("Changed template", (b) => applyTemplate(b, id)),
-                  onStyle: (id) => onPage("Changed the cover", 1, (p) => ({ ...p, coverStyle: id as CoverStyle })),
-                }
-              : undefined
-          }
-          onClose={close}
-        />
-      ) : null}
-
-      {open?.name === "item" ? (
-        <Sheet title={item?.locked ? "Locked" : open.id === "qr" || item?.kind === "qr" ? "QR code" : "Decoration"} onClose={close}>
-          <p className="p">
-            {item?.locked ? "This is locked so it isn’t changed by accident." : open.id === "qr" || item?.kind === "qr" ? "This code opens your book online once it is ordered." : "Move, resize or recolour it in the Studio on a computer."}
-          </p>
-          {item?.locked ? (
-            <button type="button" className="cta2" onClick={() => (commit("Unlocked an element", (b) => editItem(b, index, open.side, open.id, (i) => ({ ...i, locked: false }))), close())}>
-              Unlock
-            </button>
-          ) : (
-          <button
-            type="button"
-            className="cta2 ph-danger"
-            onClick={() => {
-              if (open.id === "qr") onPage("Removed the QR code", open.side, (p) => ({ ...p, qr: false }));
-              else commit("Removed an element", (b) => editItem(b, index, open.side, open.id, () => null));
-              close();
-            }}
-          >
-            <Svg name="trash" size={18} /> Remove it
-          </button>
-          )}
+      {open?.name === "templates" ? (
+        <Sheet title="Templates" onClose={close}>
+          <div className="studio ph-panel">
+            <TemplatesPanel
+              current={book.template}
+              coverStyle={book.spreads[0].pages[1].coverStyle ?? TEMPLATES[book.template].style}
+              onApply={(id) => id !== book.template && commit(`Template: ${TEMPLATES[id].name}`, (b) => applyTemplate(b, id))}
+              onCoverStyle={(coverStyle) => (commit("Changed cover shape", (b) => editPage(b, 0, [1], (p) => ({ ...p, coverStyle }))), go(0))}
+              onNewBook={async () => (await flush()) && router.push("/create")}
+            />
+          </div>
         </Sheet>
       ) : null}
 
+      {open?.name === "elements" ? (
+        <Sheet title="Elements" onClose={close}>
+          {open.replace ? null : sideChips}
+          <div className="studio ph-panel">
+            <ElementsPanel
+              touch
+              page={spread.pages[side]}
+              occasion={TEMPLATES[book.template].categories[0]}
+              onAdd={(element) => addElement(element, open.replace)}
+              onGraphic={(id) => commit("Changed graphics", (b) => editPage(b, index, [side], (p) => toggleGraphic(p, id)))}
+              onGrids={() => setOpen({ name: "layout" })}
+              onCancelReplace={open.replace ? close : undefined}
+            />
+          </div>
+        </Sheet>
+      ) : null}
+
+      {open?.name === "background" ? (
+        <Sheet title="Background" onClose={close}>
+          {sideChips}
+          <div className="studio ph-panel">
+            <BackgroundsPanel
+              page={spread.pages[side]}
+              all={allPages}
+              onAll={() => setAllPages(!allPages)}
+              onBackground={(bg, merge) => background({ bg }, merge)}
+              onPattern={(pattern) => background({ pattern })}
+              parts={pageParts(spread.pages[side], isFront(index, side), book.template, background, (label, change, merge) => onPage(label, side, change, merge))}
+            />
+          </div>
+        </Sheet>
+      ) : null}
+
+      {open?.name === "check" || open?.name === "order-check" ? (
+        <CheckDialog
+          problems={problems}
+          onGo={(problem) => (go(problem.spread), show(problem.side), close())}
+          onOrder={open.name === "order-check" ? order : undefined}
+          onClose={close}
+        />
+      ) : null}
+
       {open?.name === "preview" ? (
-        <Preview book={book} photos={full} low={blurry.length} checking={checking} empty={empty} busy={ordering.busy} error={ordering.error} onOrder={order} onClose={close} />
+        <Preview book={book} photos={full} low={blurry.length} checking={checking} empty={empty} busy={ordering.busy} error={ordering.error} onOrder={() => (checkBook(book, full).length ? setOpen({ name: "order-check" }) : order())} onClose={close} />
       ) : null}
     </div>
+    </BookColours.Provider>
   );
 }
 

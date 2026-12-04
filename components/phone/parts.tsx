@@ -11,6 +11,8 @@ export const ICONS = {
   layout: "M4 4h16v16H4zM12 4v16M4 12h8",
   text: "M5 6V4h14v2M12 4v16M9 20h6",
   background: "M4 4h16v16H4zM4 15l16-11",
+  templates: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  elements: "M7 4l4 7H3zM17 4a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7zM4 14h6v6H4zM17 13v8M13 17h8",
   swap: "M7 7h11l-3-3M17 17H6l3 3",
   move: "M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3",
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",

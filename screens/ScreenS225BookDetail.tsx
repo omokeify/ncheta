@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AppScreen } from "@/components/AppScreen";
-import { BookPages, BookQR, OpenToggle, ShareButton } from "@/components/shop/book";
+import { BookPages, BookQR, DeleteBook, OpenToggle, ShareButton } from "@/components/shop/book";
 import { CoverArt, Header, type Cover } from "@/components/shop/parts";
 import { BookId } from "@/components/ds";
 import type { Book, Photo } from "@/components/studio/model";
@@ -46,6 +46,7 @@ export default function ScreenS225BookDetail({ id, cover, book, photos, printed 
           <>
             <Link className="cta" href={`/order?book=${encoded}`}>Order this book</Link>
             <Link className="cta2" href={`/design?book=${encoded}`}>Keep editing</Link>
+            <DeleteBook id={id} title={cover.title} />
           </>
         )}
       </div>

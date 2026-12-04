@@ -42,4 +42,6 @@ export interface Data {
   addBook(ownerId: string, content: BookContent): Promise<BookRecord>;
   /** Null if there is no such book of theirs. */
   updateBook(ownerId: string, id: string, content: BookContent): Promise<BookRecord | null>;
+  /** Does nothing if there is no such book of theirs. */
+  removeBook(ownerId: string, id: string): Promise<void>;
 }
