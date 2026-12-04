@@ -46,7 +46,7 @@ export async function staffLogin(previous: AdminState, form: FormData): Promise<
     const staff = await staffFor(target.value);
     if (!form.get("step")) {
       // Same answer whether or not the address is on the list, so it can't be used to find staff.
-      if (staff) await data().sendCode(target, "email");
+      if (staff) await data().sendCode(target, "email", "staff");
       return { email: target.value, devCode: (await data().peekCode(target)) ?? undefined };
     }
     const user = staff && code.length === 6 ? await data().verifyCode(target, code) : null;

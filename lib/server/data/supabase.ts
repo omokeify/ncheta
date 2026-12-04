@@ -8,7 +8,7 @@ import { cookies } from "next/headers";
 import type { User } from "@/lib/library";
 import { UserError, supabaseConfig } from "../config";
 import { emailReady, sendEmail } from "../email";
-import { addEmailCode, signInCode } from "../mail/templates";
+import { addEmailCode, signInCode, staffCode } from "../mail/templates";
 import { store } from "../shop/store";
 import type { BookRecord, Data, PhotoRecord } from "./types";
 
@@ -99,14 +99,14 @@ async function allowSend(key: string) {
 }
 
 /** Emails the code ourselves: Supabase's own mailer allows very few messages an hour. */
-async function emailCode(email: string) {
+async function emailCode(email: string, template = signInCode) {
   await allowSend(email);
   const { data, error } = await admin().auth.admin.generateLink({ type: "magiclink", email });
   if (error) {
     console.error("[ncheta] could not make a code:", error.message);
     throw new UserError(NOT_SENT, 502);
   }
-  if (!(await sendEmail(email, signInCode(data.properties.email_otp)))) throw new UserError(NOT_SENT, 502);
+  if (!(await sendEmail(email, template(data.properties.email_otp)))) throw new UserError(NOT_SENT, 502);
 }
 
 /* Adding an email to an account. Supabase can't make this code for someone who has no email yet, so we do. */
@@ -153,8 +153,8 @@ async function confirmEmailLink(userId: string, email: string, code: string) {
 }
 
 export const supabaseData: Data = {
-  async sendCode(target, channel) {
-    if (target.kind === "email" && emailReady) return emailCode(target.value);
+  async sendCode(target, channel, audience) {
+    if (target.kind === "email" && emailReady) return emailCode(target.value, audience === "staff" ? staffCode : signInCode);
     const db = await sessionClient();
     const { error } = await db.auth.signInWithOtp(
       target.kind === "email" ? { email: target.value } : { phone: target.value, options: { channel: channel === "sms" ? "sms" : "whatsapp" } },

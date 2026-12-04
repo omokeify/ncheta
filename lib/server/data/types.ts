@@ -14,7 +14,7 @@ export type BookContent = { title: string; pages: number; book: unknown };
 
 /** Everything the app needs from the account system and database. Every method acts only for the given owner. */
 export interface Data {
-  sendCode(target: Target, channel: Channel): Promise<void>;
+  sendCode(target: Target, channel: Channel, audience?: "staff"): Promise<void>;
   /** Local development only: the code that would have been sent. */
   peekCode(target: Target): Promise<string | null>;
   /** Signs the person in (sets cookies). Returns null if the code is wrong or has expired. */

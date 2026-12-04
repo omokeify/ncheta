@@ -57,17 +57,49 @@ export const addEmailCode = (code: string): Email => ({
   links: PUBLIC_LINKS,
 });
 
+/* ---------- The team. Built from the design's blocks; it has no board of its own for these. ---------- */
+
+// What each role opens in the console, matching the permissions in lib/shop.
+const OPENS: Record<string, string> = {
+  Owner: "Orders, prices, customers and staff",
+  Operations: "Orders and prices",
+  Support: "Orders, to look at",
+  Marketing: "The waitlist and customers",
+};
+
 export const staffInvite = (by: string, role: string): Email => ({
   subject: "You’ve been added to the Ncheta team",
-  preheader: "Log in with this address to open the console.",
+  preheader: `${by} added you as ${role}. Here’s how to log in.`,
+  numeral: "01",
   eyebrow: "Team console",
-  title: "You’ve been added to the team.",
+  title: "Welcome to the team.",
   blocks: [
-    { type: "text", text: `${by} added you to the Ncheta team console as ${role}.` },
-    { type: "text", text: "Log in with this email address and we’ll send you a one-time code." },
-    { type: "button", label: "Open the console", path: "/admin/login", after: "If you weren’t expecting this, you can ignore this email." },
+    { type: "text", text: `${by} added you to the Ncheta team console.` },
+    { type: "details", rows: [["Your role", role], ...(OPENS[role] ? [["You can open", OPENS[role]] as [string, string]] : []), ["Invited by", by]] },
+    { type: "steps", steps: [
+      ["Open the console", "Use the button below."],
+      ["Enter your email", "The address this message came to."],
+      ["Type your code", "We email you a new one each time. There’s no password."],
+    ] },
+    { type: "button", label: "Open the console", path: "/admin/login" },
+    { type: "note", tone: "info", text: "If you weren’t expecting this, ignore it. Nobody can log in without a code sent to this address." },
   ],
-  why: "You’re getting this because a team member added this address.",
+  why: "You’re getting this because a team member added this address to the Ncheta console.",
+});
+
+export const staffCode = (code: string): Email => ({
+  subject: `Your Ncheta team code: ${code}`,
+  preheader: "Enter it to open the team console.",
+  eyebrow: "Team console",
+  title: "Your console code.",
+  blocks: [
+    { type: "code", code },
+    { type: "text", text: "Enter it on the team log-in screen." },
+    { type: "button", label: "Go to team log-in", path: "/admin/login" },
+    { type: "note", tone: "warn", text: "This code opens customer orders and details. Never share it, not even with a teammate." },
+    { type: "text", text: "Didn’t ask for it? Ignore this email and tell the account owner." },
+  ],
+  why: "You’re getting this because someone asked to log in to the team console with this address.",
 });
 
 /** Any notification without a design of its own, such as a message from the team. */
