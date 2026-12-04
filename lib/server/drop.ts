@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { DROP_MAX_BYTES, DROP_TYPES, GUEST_ID, GUEST_NAME, dropBase, type PhotoState } from "@/lib/events";
 import { UserError } from "./config";
 import { data } from "./data";
+import { patiently, takeAddressTurn, takeLinkTurn } from "./drop-limit";
 import { deletePhotos, finishUpload, startUpload, type UploadRequest } from "./library";
 import { store } from "./shop/store";
 
@@ -35,7 +36,7 @@ export async function visitor() {
 }
 
 async function change(kind: DropKind, code: string, edit: (uploads: Entry[]) => Entry[]) {
-  const next = await store().update<Box>(COLLECTION[kind], code, (b) => (b ? { ...b, uploads: edit(b.uploads) } : null));
+  const next = await patiently(() => store().update<Box>(COLLECTION[kind], code, (b) => (b ? { ...b, uploads: edit(b.uploads) } : null)));
   if (!next) throw new UserError("This link has closed.", 404);
 }
 
@@ -49,12 +50,15 @@ export async function theirs(open: Opener, code: string, photoId: string) {
 }
 
 export async function startDrop(kind: DropKind, open: Opener, code: string, input: UploadRequest) {
+  // Before anything is looked up, so guessing at links is limited too.
+  await takeAddressTurn();
   const { box, limitEach, limitAll, state } = await open(code);
   const who = await visitor();
   if (!DROP_TYPES.includes(input?.contentType)) throw new UserError("Only photos can be added here.", 415);
   if (input.bytes > DROP_MAX_BYTES) throw new UserError("Photos must be under 25 MB.", 413);
   const mine = box.uploads.filter((u) => u.by === who.id).length;
   if (mine >= limitEach || box.uploads.length >= limitAll) throw new UserError("No more photos can be added with this link.", 413);
+  await takeLinkTurn(code);
 
   // Marked as this visitor's, so it can never be matched with one of the owner's own files.
   const ticket = await startUpload(box.ownerId, { ...input, fingerprint: `guest:${who.id}:${String(input.fingerprint ?? "")}` }).catch((error) => {

@@ -169,7 +169,8 @@ and one voice note of up to a minute. Share it by link, QR image or WhatsApp; th
 - `/events`: create an event, print its table card, and guests who scan it add photos at `/e/<code>` with no
   account. Photos go into an album in the host's library and use the host's space. The host can approve or hide
   them, stop taking photos, or delete the event. Each guest can add 100 photos and an event holds 2,000,
-  25 MB each. There is no rate limit: add a firewall rule for `/api/drop` before promoting it.
+  25 MB each. Uploads are limited in the app (`lib/server/drop-limit.ts`): 600 photos an hour from one
+  address and 1,000 an hour through one link.
 - Studio “From phone” shows a QR code, good for 15 minutes, that opens `/p/<code>`.
 - QR codes are drawn with `qrcode.react` and read in “Find a book” with `qr-scanner`.
 - A phone can't reach `localhost`, so try the codes on a deployed site. Not yet run against real Supabase and R2.
