@@ -36,7 +36,14 @@ export default function ScreenA04OrderDetail({ staff, order, locked }: OrderDeta
           <Line label="Design version">v{order.version}{locked ? ` · locked ${when(locked.lockedAt)}` : ""}</Line>
           <Line label="Book ID">{order.bookCode}</Line>
           <h2 className="h2">Print files</h2>
-          <p className="p">cover.pdf and pages.pdf can’t be made yet: we need the printer’s page size, bleed, spine width and colour profile.</p>
+          {update && locked ? (
+            <p className="p">
+              <a href={`/admin/orders/print?order=${order.id}&part=cover`} target="_blank">cover.pdf</a>
+              {" · "}
+              <a href={`/admin/orders/print?order=${order.id}&part=pages`} target="_blank">pages.pdf</a>
+              {" — each opens ready to save. Sizes await the printer’s confirmation, and colour is RGB."}
+            </p>
+          ) : <p className="p">Only people who fulfil orders can open the print files.</p>}
           {update && locked?.files.length ? (
             <>
               <p className="p">Original photos in this order:</p>

@@ -1,14 +1,14 @@
 // Where it is safe to print, and what to look at before a book is ordered.
 
 import { type Book, type Photo, type Side, holdsWords, isFront, slotCount } from "./model";
+import { GUTTER_UNITS, SAFE_UNITS } from "../../lib/print";
 
-// In page units (0.7 mm each). Provisional: the printer has not yet given its page size,
-// bleed or binding margins. Change them here and the guides and the check follow.
+// In page units (0.7 mm each), from the print specification in lib/print.
 
 /** Words and codes closer than this to a trimmed edge may be cut. */
-export const SAFE = 10;
+export const SAFE = SAFE_UNITS;
 /** Words and codes closer than this to the fold may disappear into the binding. */
-export const FOLD = 10;
+export const FOLD = GUTTER_UNITS;
 
 export type Problem = { spread: number; side: Side; text: string };
 

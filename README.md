@@ -33,14 +33,14 @@ patterns, an Elements tab (search, recently used, shapes, lines, photo frames, s
 marks), fonts, starting a new book, text, undo and history, adding and
 reordering pages, and a page-turning preview. It keeps one book in this browser only. The photo
 library is stand-in stock photos, and the QR codes and book ID on pages are placeholders.
-Adding photos from a phone, print files and the order total are not connected. The code is in
+Adding photos from a phone and the order total are not connected. The code is in
 `components/studio/`.
 
 Elements can be clicked or dragged onto a page. A picked item can be copied and pasted (Ctrl+C,
 Ctrl+V, across pages), lined up with the page, and locked. “Guides” shows where words are safe from
 trimming and the fold, and “Check book” (also run on Order) lists empty photo spaces, photos that may
-print blurry, leftover cover placeholders and words or codes too near an edge. The margins are guesses
-until the printer gives theirs: change `SAFE` and `FOLD` in `components/studio/checks.ts`.
+print blurry, leftover cover placeholders and words or codes too near an edge. The margins come from
+the print settings (see Print files).
 
 Open-source material: stickers are Microsoft's Fluent Emoji (MIT, `public/stickers/LICENSE.txt`),
 fonts are from Google Fonts (SIL Open Font License), and the background patterns, shapes and lines are our own.
@@ -57,7 +57,7 @@ anyone could log in as any number.
 
 **Real services** (copy `.env.example` to `.env.local`, or set the same values in Vercel):
 
-1. Supabase: run `supabase/migrations/0001_library.sql`. Turn on email and phone log in. Put
+1. Supabase: run every file in `supabase/migrations/` in number order. Turn on email and phone log in. Put
    `{{ .Token }}` in the email template so it sends a code, not a link. For Google log in, add the
    provider and allow `<site>/auth/callback` as a redirect address.
 2. Cloudflare R2: create a private bucket, and give it a CORS rule allowing `PUT` and `GET` from
@@ -83,6 +83,16 @@ background worker), low-quality warnings and account deletion.
 
 Not handled yet: deleting a library photo empties the places a book used it, and two windows editing
 one book overwrite each other (last save wins).
+
+### Phone designer
+
+`/create` (template, photos, size and cover) then `/design?book=<id>`, logged in. It edits the same
+saved book as the Studio, with the same page drawing: add photos from the phone, swap, move, crop and
+zoom, filters, captions, the desktop's free photo boxes, layouts, pages, cover words, backgrounds,
+undo, preview and order. Wide screens are sent to the Studio. Code is in `components/phone/`.
+
+Not on the phone: adding or moving stickers, shapes and text boxes, and rotating a photo. Only the
+28 × 21 cm shape can be chosen.
 
 ### Shop and admin
 
@@ -113,12 +123,41 @@ person to log in at `/admin/login` becomes owner. Orders are kept in `.data/shop
 
 The Paystack and Supabase code has not yet been run against real accounts.
 
+### Print files
+
+For a paid order, staff open `cover.pdf` and `pages.pdf` from the order in `/admin` and choose
+“Save as PDF”, or run this on a computer with Google Chrome:
+
+```
+npm run print -- NC-12345     # writes print-files/NC-12345/ (customer photos: never commit)
+```
+
+The command needs `NCHETA_PRINT_KEY` (24 random characters or more) set both on the site and on this
+computer, and `NCHETA_PRINT_FROM` if the site is not `http://localhost:3000`. The site also needs
+`NCHETA_SITE_URL`, which the printed QR codes point to.
+
+| File | What is in it |
+| --- | --- |
+| `pages.pdf` | One page per sheet, 20–80 pages, 286 × 216 mm: a 280 × 210 page with 3 mm bleed |
+| `cover.pdf` | One flat sheet: back, spine, front, with 3 mm bleed (softcover) or 18 mm wrap (hardcover) |
+
+Photos come from the original uploads at up to 300 dpi, and anything below 200 dpi is reported.
+Words belong 10 mm inside the cut edge and 15 mm from the binding. All of these figures, and the
+spine width, are in `lib/print.ts`.
+
+**Check with the printer before the first real order:** whether the two pages shown together on
+screen face each other in the bound book (page 1 often sits alone on the right), the spine width for
+each page count, the hardcover wrap, the bleed, paper and colour profile. The files are **RGB**: they
+are not converted to CMYK, so the printer must convert them or a conversion step must be added. A
+HEIC photo cannot be drawn and holds the file back. Some lettering is embedded as Type 3 fonts, which
+some printers' checks reject. In the fonts used, a tone mark over a dotted letter (as in Yoruba “ọ́”)
+sits slightly to the side, on screen and in print.
+
 ### Not built yet
 
-- **Print files** (`cover.pdf`, `pages.pdf`) and sending them to a printer. This needs the printer's
-  page size, bleed, spine width and colour profile.
+- Sending print files to the printer automatically, and CMYK conversion.
 - Order updates by WhatsApp, SMS and email: notifications are in the app only.
-- The phone designer (those screens are still the design's samples), so books are made on a computer.
+- Square page shapes: the designers draw 28 × 21 cm pages, so only that size can be ordered.
 - Template upload and publishing in the console (the screen is a sample).
 - The offline screen, Memory Cards and shared albums.
 

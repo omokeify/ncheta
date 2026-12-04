@@ -11,6 +11,8 @@ export const MAX_PAGES = 80;
 export const MAX_COPIES = 50;
 
 export type SizeId = keyof typeof SIZES;
+/** The shapes that can be ordered. Pages are only drawn 28 × 21 cm so far. */
+export const OFFERED_SIZES: SizeId[] = ["medium"];
 export type CoverId = keyof typeof COVERS;
 
 /** Naira per copy, keyed "size.cover.band". A missing price means that option can't be ordered. */

@@ -32,14 +32,14 @@ export default function ScreenS217OrderSetup({ book, choices, prices, start }: S
         </>
       ) : (
         <div className="shop-body">
-          {choices.length ? <p className="p">Which book would you like printed?</p> : <p className="p">You don’t have a book to order yet. Design one first, on a computer.</p>}
+          {choices.length ? <p className="p">Which book would you like printed?</p> : <p className="p">You don’t have a book to order yet. Design one first.</p>}
           {choices.map((c) => (
             <Link key={c.id} className="card shop-link" href={`/order?book=${encodeURIComponent(c.id)}`}>
               <b>{c.title}</b>
               <span className="mono">{c.pages} pages</span>
             </Link>
           ))}
-          {choices.length ? null : <Link className="cta" href="/studio">Open the Studio</Link>}
+          {choices.length ? null : <Link className="cta" href="/create">Create a book</Link>}
         </div>
       )}
     </AppScreen>

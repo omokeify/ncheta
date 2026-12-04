@@ -3,11 +3,11 @@ import { UserError } from "@/lib/server/config";
 import { handle } from "@/lib/server/http";
 import { sendPhoto } from "@/lib/server/shop/files";
 import { anyOrder, photoIdsIn, printedByCode } from "@/lib/server/shop/orders";
-import { requireStaffFor } from "@/lib/server/shop/staff";
+import { requirePrintAccess } from "@/lib/server/shop/print-access";
 
 export function GET(request: Request) {
   return handle(async () => {
-    await requireStaffFor("orders.update");
+    await requirePrintAccess();
     const query = new URL(request.url).searchParams;
     const order = await anyOrder(query.get("order") ?? "");
     const version = order && (await printedByCode(order.bookCode))?.versions.find((v) => v.version === order.version);

@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
       <main className="studio-narrow">
         <h1 className="h1">The Studio needs a bigger screen</h1>
         <p className="p">On a phone or small tablet, use the phone designer.</p>
-        <Link href="/design" className="cta">
+        <Link href={opened?.bookId ? `/design?book=${opened.bookId}` : "/create"} className="cta">
           Open the phone designer
         </Link>
       </main>

@@ -20,8 +20,8 @@ export default function ScreenS234MyBooksEmpty() {
       <div className="shop-empty">
         <div aria-hidden="true" className="empty-books"><i /><i /><i /></div>
         <h2>No books yet</h2>
-        <p className="p">Pick an occasion and we’ll lay out your first book in minutes. For now, books are designed on a computer.</p>
-        <Link className="cta" href="/studio">Create your first book</Link>
+        <p className="p">Pick an occasion and we’ll lay out your first book in minutes.</p>
+        <Link className="cta" href="/create">Create your first book</Link>
       </div>
     </AppScreen>
   );

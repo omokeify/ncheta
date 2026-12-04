@@ -8,6 +8,7 @@ import { saveStudioBook } from "@/app/actions/books";
 import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { type Problem, FOLD, SAFE, checkBook, extent } from "./checks";
+import { type Size, blurryPhotos } from "@/lib/print";
 import { BookColours, scans } from "./colours";
 import { type Element, EDGES, elementsByIds } from "./elements";
 import { ELEMENT_DRAG, ElementsPanel } from "./ElementsPanel";
@@ -35,9 +36,6 @@ const TOOLS = [
 
 type Tool = (typeof TOOLS)[number]["id"];
 
-/** Below this on its long side, a photo may print blurry on a 28 cm page. */
-const LOW_PIXELS = 1500;
-
 export function Studio({ account, canLogIn }: { account: Account | null; canLogIn: boolean }) {
   const { ready, save, book, past, canRedo, offer, answered, load, flush, bookId, commit, undo, redo, restore } = useBook(account);
   const router = useRouter();
@@ -45,10 +43,12 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
   const mine = useAccountPhotos(account?.photos ?? []);
   const add = account ? mine.add : local.add;
   // The library does not record photo sizes, so each is measured as it is first drawn.
-  const [small, setSmall] = useState<ReadonlySet<string>>(new Set());
+  const [sizes, setSizes] = useState<ReadonlyMap<string, Size>>(new Map());
+  // Blurry depends on how big the space is, so it is judged against the book as it stands.
+  const blurry = useMemo(() => blurryPhotos(book, new Map(mine.photos.flatMap((p) => (sizes.has(p.src) ? [[p.id, sizes.get(p.src)!] as const] : [])))), [book, mine.photos, sizes]);
   const library = useMemo(
-    () => (account ? mine.photos.map((p) => (small.has(p.src) ? { ...p, low: true } : p)) : [...local.uploads, ...SAMPLE_PHOTOS]),
-    [account, mine.photos, small, local.uploads],
+    () => (account ? mine.photos.map((p) => (blurry.has(p.id) ? { ...p, low: true } : p)) : [...local.uploads, ...SAMPLE_PHOTOS]),
+    [account, mine.photos, blurry, local.uploads],
   );
   const photos = useMemo(() => new Map<string, Photo>(library.map((p) => [p.id, p])), [library]);
   const thumbnails = useMemo(() => new Map<string, Photo>(library.map((p) => [p.id, { ...p, src: p.thumb ?? p.src }])), [library]);
@@ -57,8 +57,10 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
   function measure(target: EventTarget) {
     if (!account || !(target instanceof HTMLImageElement)) return;
     const src = target.getAttribute("src");
-    if (!src || small.has(src) || Math.max(target.naturalWidth, target.naturalHeight) >= LOW_PIXELS) return;
-    if (mine.photos.some((p) => p.src === src && p.thumb !== p.src)) setSmall((old) => new Set(old).add(src));
+    if (!src || sizes.has(src) || !target.naturalWidth) return;
+    const size = { width: target.naturalWidth, height: target.naturalHeight };
+    // The small copies say nothing about the photo itself.
+    if (mine.photos.some((p) => p.src === src && p.thumb !== p.src)) setSizes((old) => new Map(old).set(src, size));
   }
 
   /** Copies this computer’s book, and the photos added to it, into the account. */
@@ -302,7 +304,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
   /* ---------- Pages ---------- */
 
   function addPages() {
-    if (book.spreads.length >= MAX_SPREADS) return say("A book holds up to 100 pages.");
+    if (book.spreads.length >= MAX_SPREADS) return say("A book holds up to 80 pages.");
     const bg = TEMPLATES[book.template].page;
     commit("Added 2 pages", (b) => {
       const spreads = [...b.spreads];
@@ -316,7 +318,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
 
   function duplicate() {
     if (cover) return say("The cover can’t be duplicated. Choose a pair of pages.");
-    if (book.spreads.length >= MAX_SPREADS) return say("A book holds up to 100 pages.");
+    if (book.spreads.length >= MAX_SPREADS) return say("A book holds up to 80 pages.");
     commit("Duplicated pages", (b) => {
       const spreads = [...b.spreads];
       spreads.splice(index + 1, 0, { ...structuredClone(b.spreads[index]), id: newId() });

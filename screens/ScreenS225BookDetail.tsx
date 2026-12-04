@@ -40,12 +40,12 @@ export default function ScreenS225BookDetail({ id, cover, book, photos, printed 
         {printed ? (
           <>
             <Link className="cta" href={`/order?book=${encoded}&version=${printed.version}`}>Reprint this book</Link>
-            <Link className="cta2" href={`/studio?book=${encoded}`}>Edit as a new version</Link>
+            <Link className="cta2" href={`/design?book=${encoded}`}>Edit as a new version</Link>
           </>
         ) : (
           <>
             <Link className="cta" href={`/order?book=${encoded}`}>Order this book</Link>
-            <Link className="cta2" href={`/studio?book=${encoded}`}>Keep editing</Link>
+            <Link className="cta2" href={`/design?book=${encoded}`}>Keep editing</Link>
           </>
         )}
       </div>

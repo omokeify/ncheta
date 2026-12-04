@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { cancelOrder, chooseAddress, chooseBook, editAddress, findBook, payAgain, placeOrder, type ShopState } from "@/app/actions/shop";
 import {
-  BANDS, COVERS, MAX_COPIES, METHODS, SIZES, STATES, addressText, bandOf, naira, priceKey, zoneFor,
+  BANDS, COVERS, MAX_COPIES, METHODS, OFFERED_SIZES, SIZES, STATES, addressText, bandOf, naira, priceKey, zoneFor,
   type Address, type CoverId, type Method, type Prices, type SizeId, type Zone,
 } from "@/lib/shop";
 import { keepForm } from "../keepForm";
@@ -26,7 +26,7 @@ export function SetupForm({ bookId, version, pages, prices, start }: {
   const { run, busy, error } = useShop(chooseBook);
   const band = bandOf(pages);
   const price = (s: SizeId, c: CoverId) => (band < 0 ? undefined : prices[priceKey(s, c, band)]);
-  const options = (Object.keys(SIZES) as SizeId[]).flatMap((s) => (Object.keys(COVERS) as CoverId[]).map((c) => ({ s, c }))).filter((o) => price(o.s, o.c));
+  const options = OFFERED_SIZES.flatMap((s) => (Object.keys(COVERS) as CoverId[]).map((c) => ({ s, c }))).filter((o) => price(o.s, o.c));
   const first = price(start.size, start.cover) ? start : options[0] ? { ...start, size: options[0].s, cover: options[0].c } : start;
   const [size, setSize] = useState<SizeId>(first.size);
   const [cover, setCover] = useState<CoverId>(first.cover);
@@ -50,7 +50,7 @@ export function SetupForm({ bookId, version, pages, prices, start }: {
           <label className="row">
             <span>Size</span>
             <select name="size" value={size} onChange={(e) => setSize(e.target.value as SizeId)}>
-              {(Object.keys(SIZES) as SizeId[]).map((s) => <option key={s} value={s}>{SIZES[s]}</option>)}
+              {OFFERED_SIZES.map((s) => <option key={s} value={s}>{SIZES[s]}</option>)}
             </select>
           </label>
           <label className="row">

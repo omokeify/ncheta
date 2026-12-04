@@ -24,5 +24,5 @@ export async function proxy(request: NextRequest) {
 
 // File uploads are left out on purpose: running here would cap how large they can be.
 export const config = {
-  matcher: ["/library/:path*", "/account", "/welcome", "/studio", "/media/:path*", "/api/uploads", "/order/:path*", "/orders", "/books/:path*", "/book/:path*", "/notifications", "/admin/:path*"],
+  matcher: ["/library/:path*", "/account", "/welcome", "/studio", "/create/:path*", "/design/:path*", "/media/:path*", "/api/uploads", "/order/:path*", "/orders", "/books/:path*", "/book/:path*", "/notifications", "/admin/:path*"],
 };

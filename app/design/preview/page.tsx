@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Screen from "@/screens/ScreenS216Preview";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Preview" };
-
+// This is a panel of the designer.
 export default function Page() {
-  return <Screen />;
+  redirect("/design?sheet=preview");
 }

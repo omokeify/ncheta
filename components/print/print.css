@@ -1,0 +1,31 @@
+/* Print sheets. Only the sheets are printed; the note above them is for the person on screen. */
+.print-root { background: #555; color: #000; min-height: 100dvh; padding-bottom: 24px; }
+.print-root, .print-root * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.print-root section { position: relative; overflow: hidden; margin: 16px auto; background: #fff; }
+.print-root .clip { position: absolute; overflow: hidden; }
+.print-root .placed { position: absolute; width: 400px; height: 300px; transform-origin: 0 0; text-align: left; line-height: normal; }
+.print-root .placed .ppage { box-shadow: none; }
+
+/* An empty space prints as blank paper. The cover keeps the shape behind its photo. */
+.print-root .ppage:not(.front) .pslot.empty { visibility: hidden; }
+/* The bleed carries colour and pictures only. */
+.print-root .mirror { position: absolute; }
+.print-root .spill :is(.kicker, .title, .pfoot, .qr-badge, .item-text, .item-qr) { visibility: hidden; }
+
+.print-spine { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.print-spine span { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-weight: 700; line-height: 1; }
+
+.print-note { max-width: 640px; margin: 0 auto; padding: 16px; background: #fff; font: 15px/22px var(--font-sans); }
+.print-note h1 { margin: 0 0 8px; font-size: 20px; }
+.print-note li.blocks { color: #C0281C; font-weight: 700; }
+.print-note button { min-height: 44px; padding: 0 20px; border: 0; border-radius: 8px; background: #243838; color: #B2FA63; font: 700 15px var(--font-sans); cursor: pointer; }
+.print-note button:disabled { opacity: .45; }
+
+@media print {
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body > :not(.print-root) { display: none !important; }
+  .print-root { background: none; padding: 0; min-height: 0; }
+  .print-note { display: none; }
+  .print-root section { margin: 0; break-after: page; }
+  .print-root section:last-of-type { break-after: auto; }
+}

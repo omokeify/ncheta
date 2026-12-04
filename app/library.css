@@ -26,6 +26,18 @@ button.back, button.chip { cursor: pointer; font: 600 14px var(--font-sans); }
 .code-boxes input { position: absolute; inset: 28px 16px 0; width: calc(100% - 32px); opacity: 0; font-size: 16px; }
 
 /* Library */
+.empty-library { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 24px 16px; text-align: center; overflow: hidden; }
+.empty-library h2 { margin: 0; font-size: 28px; line-height: 32px; font-weight: 700; letter-spacing: -.02em; }
+.empty-library em { white-space: nowrap; font-style: normal; background: linear-gradient(transparent 62%, var(--lime) 62%, var(--lime) 92%, transparent 92%); }
+.empty-library .formats { margin: 0; color: #5B6767; }
+/* The stream runs to both edges, and is wider than a phone so that its photos stay large enough to see. */
+.memory-stream { width: 220%; height: 270px; flex: none; }
+/* Each card is an arch, like the Ncheta mark. */
+.ish-card.memory-card { border-radius: 50% 50% 4px 4px / 36% 36% 3px 3px !important; background: var(--lavender-soft); }
+@media (min-width: 720px) {
+  .empty-library h2 { font-size: 40px; line-height: 44px; }
+  .memory-stream { width: 100%; height: clamp(220px, min(34vw, 40vh), 420px); }
+}
 .empty-art { position: relative; width: 220px; height: 200px; flex: none; }
 .empty-art > * { position: absolute; }
 .empty-art .b1 { left: 30px; top: 20px; width: 160px; height: 180px; background: #E3DDFF; }

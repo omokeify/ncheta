@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Screen from "@/screens/ScreenS215CoverText";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Cover & text" };
-
+// This is a panel of the designer.
 export default function Page() {
-  return <Screen />;
+  redirect("/design?sheet=text");
 }

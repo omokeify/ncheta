@@ -125,6 +125,8 @@ export type Book = {
   template: TemplateId;
   /** Lettering on the cover. Absent means the template's own. */
   font?: FontId;
+  /** The cover asked for when the book was made; the order starts with it. */
+  binding?: "soft" | "hard";
   /** Keyed by photo, so a crop follows its photo from space to space. */
   crops?: Record<string, Crop>;
   /** Photos chosen for this book, used or not. */
@@ -345,7 +347,7 @@ export const SAMPLE_PHOTOS: Photo[] = [
 /* ---------- New book ---------- */
 
 export const MIN_SPREADS = 11; // cover + 20 pages
-export const MAX_SPREADS = 51; // cover + 100 pages
+export const MAX_SPREADS = 41; // cover + 80 pages, the most the shop prints
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 

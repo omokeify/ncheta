@@ -4,7 +4,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import type { Book } from "@/components/studio/model";
 import type { User } from "@/lib/library";
 import {
-  MAX_COPIES, MAX_PAGES, SIZES, COVERS, STATUS, bandOf, canCancel, canChangeAddress, codeFrom, nextStatus, priceKey, zoneFor,
+  MAX_COPIES, MAX_PAGES, OFFERED_SIZES, SIZES, COVERS, STATUS, bandOf, canCancel, canChangeAddress, codeFrom, nextStatus, priceKey, zoneFor,
   type Address, type CoverId, type Method, type Order, type SizeId, type Status,
 } from "@/lib/shop";
 import { getBook } from "../books";
@@ -106,6 +106,7 @@ export async function quote(ownerId: string, choice: Choice, addressId?: string)
   if (!book) throw new UserError("That book no longer exists.", 404);
   if (!(choice.size in SIZES) || !(choice.cover in COVERS)) throw new UserError("Choose a size and a cover.");
   if (!Number.isInteger(choice.copies) || choice.copies < 1 || choice.copies > MAX_COPIES) throw new UserError(`Order between 1 and ${MAX_COPIES} copies.`);
+  if (!OFFERED_SIZES.includes(choice.size)) throw new UserError("Square books aren’t available yet.", 409);
   if (book.pages > MAX_PAGES) throw new UserError(`Books can have up to ${MAX_PAGES} pages. This one has ${book.pages}.`);
   const unitPrice = (await prices())[priceKey(choice.size, choice.cover, bandOf(book.pages))];
   if (!unitPrice) throw new UserError("That size and cover can’t be ordered yet.", 409);

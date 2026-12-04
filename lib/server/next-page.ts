@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 export const NEXT = "ncheta_next";
 
 // Only these, so a link can't send a person to another site after logging in.
-const ALLOWED = ["/studio"];
+const ALLOWED = ["/studio", "/create/photos"];
 
 export const allowedNext = (to: string | null | undefined) => (to && ALLOWED.includes(to) ? to : null);
 

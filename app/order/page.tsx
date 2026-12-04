@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Query }) {
       book={found ? { id, version, pages: found.pages, cover: await coverOf(user.id, found.title, found.book) } : null}
       choices={books}
       prices={await prices()}
-      start={{ size: same ? cart.size : "medium", cover: same ? cart.cover : "hard", copies: same ? cart.copies : 1 }}
+      start={{ size: same ? cart.size : "medium", cover: same ? cart.cover : (found?.book.binding ?? "hard"), copies: same ? cart.copies : 1 }}
     />
   );
 }
