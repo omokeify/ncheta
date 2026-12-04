@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Logo } from "@/components/Logo";
 import { AppScreen } from "@/components/AppScreen";
-import { Button } from "@/components/ds";
+import { InviteButtons, JoinedGreeting } from "@/components/WaitlistConfirmed";
 
 // Design: You're on the list — mobile
 export default function ScreenConfirmedMobile() {
@@ -19,12 +19,7 @@ export default function ScreenConfirmedMobile() {
         <p className="mono" style={{"margin": "0", "color": "#C3CCC6"} as CSSProperties}>
           Waitlist · confirmed
         </p>
-        <h1 style={{"margin": "0", "fontSize": "44px", "lineHeight": "44px", "fontWeight": "700", "letterSpacing": "-0.035em", "color": "#B2FA63"} as CSSProperties}>
-          You’re on the list, Adaeze.
-        </h1>
-        <p style={{"margin": "0", "fontSize": "16px", "lineHeight": "24px", "color": "#C3CCC6"} as CSSProperties}>
-          We’ve sent a confirmation to adaeze@example.com. We’ll WhatsApp you the day Ncheta opens in your city.
-        </p>
+        <JoinedGreeting />
       </section>
       <section style={{"background": "#FFFFFF", "borderRadius": "16px 16px 0 0", "padding": "24px 16px 28px", "display": "flex", "flexDirection": "column", "gap": "14px"} as CSSProperties}>
         <h2 style={{"margin": "0", "fontSize": "20px", "lineHeight": "26px", "fontWeight": "700"} as CSSProperties}>
@@ -33,12 +28,7 @@ export default function ScreenConfirmedMobile() {
         <p style={{"margin": "0", "fontSize": "15px", "lineHeight": "22px", "color": "#3D4A4A"} as CSSProperties}>
           Share Ncheta with a friend planning a wedding, a naming ceremony or a graduation.
         </p>
-        <Button variant={"primary"} size={"lg"} full={true}>
-          Share on WhatsApp
-        </Button>
-        <Button variant={"secondary"} size={"lg"} full={true}>
-          Copy invite link
-        </Button>
+        <InviteButtons />
         <Link href="/" style={{"alignSelf": "center", "fontSize": "15px", "fontWeight": "700", "textUnderlineOffset": "4px", "padding": "8px"} as CSSProperties}>
           Back to homepage
         </Link>

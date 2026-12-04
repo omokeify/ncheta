@@ -171,9 +171,13 @@ sits slightly to the side, on screen and in print.
 - The walking crowd on the log-in screen (`components/ui/skiper39.tsx`) is from Skiper UI. Its free
   licence requires visible credit to Skiper UI; Skiper UI Pro does not. The figures are from Open Peeps.
 
-- Waitlist sign-ups are saved to a **private** Vercel Blob store, one file per sign-up under
-  `waitlist/`. Connect the store to the project in Vercel (Storage tab). Without one, your own
-  computer writes to `.data/waitlist.jsonl` and the live site refuses with an error.
+- Waitlist sign-ups are saved in the database with the shop's records (`shop_docs`, one per email;
+  `.data/shop.json` in local mode) and listed in the console under Waitlist & customers. Each new
+  sign-up gets a confirmation email when `RESEND_API_KEY` and `NCHETA_EMAIL_FROM` are set. Sign-ups
+  saved earlier to a Vercel Blob store still show while that store stays connected. The form has a
+  hidden bot trap, and a Vercel firewall rule limits `POST /api/waitlist` to 10 a minute per address.
+- With those two email settings, log-in codes sent to an email address also go through Resend, at
+  most 5 an hour per address.
 - `/v3` is homepage design B, kept for comparison with `/`. Remove whichever is not chosen.
 - `/screens` has no access control.
 - Contact details and legal text are the design's placeholders, and the returns policy is a draft.

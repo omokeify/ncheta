@@ -6,6 +6,8 @@ import { createClient, type User as AuthUser } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import type { User } from "@/lib/library";
 import { UserError, supabaseConfig } from "../config";
+import { emailReady, sendEmail } from "../email";
+import { store } from "../shop/store";
 import type { BookRecord, Data, PhotoRecord } from "./types";
 
 export async function sessionClient() {
@@ -80,15 +82,42 @@ const batches = (ids: string[]) => Array.from({ length: Math.ceil(ids.length / 1
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+const WAIT = "Please wait a moment before asking for another code.";
+const NOT_SENT = "We couldn’t send the code. Please try again.";
+
+/**
+ * Emails the code ourselves: Supabase's own mailer allows very few messages an hour.
+ * Making the code this way skips Supabase's limit, so we keep one: 30 seconds apart, 5 an hour.
+ */
+async function emailCode(email: string) {
+  const now = Date.now();
+  const allowed = await store().update<{ sent: number[] }>("codes", email, (current) => {
+    const sent = (current?.sent ?? []).filter((at) => now - at < 3600_000);
+    if (sent.length >= 5 || now - (sent[sent.length - 1] ?? 0) < 30_000) return null;
+    return { sent: [...sent, now] };
+  });
+  if (!allowed) throw new UserError(WAIT, 429);
+  const { data, error } = await admin().auth.admin.generateLink({ type: "magiclink", email });
+  if (error) {
+    console.error("[ncheta] could not make a code:", error.message);
+    throw new UserError(NOT_SENT, 502);
+  }
+  const text = `Your Ncheta log-in code is ${data.properties.email_otp}
+
+If you didn’t ask for it, you can ignore this email.`;
+  if (!(await sendEmail(email, "Your Ncheta log-in code", text))) throw new UserError(NOT_SENT, 502);
+}
+
 export const supabaseData: Data = {
   async sendCode(target, channel) {
+    if (target.kind === "email" && emailReady) return emailCode(target.value);
     const db = await sessionClient();
     const { error } = await db.auth.signInWithOtp(
       target.kind === "email" ? { email: target.value } : { phone: target.value, options: { channel: channel === "sms" ? "sms" : "whatsapp" } },
     );
     if (error) {
       console.error("[ncheta] could not send code:", error.message);
-      throw new UserError(error.status === 429 ? "Please wait a moment before asking for another code." : "We couldn’t send the code. Please try again.", error.status === 429 ? 429 : 502);
+      throw new UserError(error.status === 429 ? WAIT : NOT_SENT, error.status === 429 ? 429 : 502);
     }
   },
 

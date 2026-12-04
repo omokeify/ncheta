@@ -7,6 +7,7 @@ import { validateWaitlist, type WaitlistErrors, type WaitlistInput } from "@/lib
 import { Button, TextField } from "./ds";
 
 const SOURCE_KEY = "ncheta-source";
+export const JOINED_KEY = "ncheta-joined";
 
 /** Remembers which tagged link the visitor arrived on (?utm_source= or ?ref=). */
 export function rememberSource() {
@@ -27,6 +28,7 @@ export function WaitlistForm({ style }: { style?: CSSProperties }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const website = String(data.get("website") ?? "");
     const input: WaitlistInput = {
       name: String(data.get("name") ?? ""),
       email: String(data.get("email") ?? ""),
@@ -40,8 +42,11 @@ export function WaitlistForm({ style }: { style?: CSSProperties }) {
     if (Object.keys(found).length) return;
     setBusy(true);
     try {
-      const res = await fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) });
+      const res = await fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...input, website }) });
       if (!res.ok) throw new Error(String(res.status));
+      const { emailed } = (await res.json()) as { emailed: boolean };
+      // Kept in the tab, not the address bar, so personal details stay out of history and logs.
+      sessionStorage.setItem(JOINED_KEY, JSON.stringify({ name: input.name.trim(), email: input.email.trim(), emailed }));
       router.push("/waitlist/confirmed");
     } catch {
       setFailure("We couldn’t save your details. Please try again.");
@@ -59,7 +64,9 @@ export function WaitlistForm({ style }: { style?: CSSProperties }) {
         <input type="checkbox" name="marketing" style={{ width: 22, height: 22, margin: 0, accentColor: "#243838", flex: "none" }} />
         Send me tips and offers from Ncheta. You can stop any time.
       </label>
-      {failure ? <p role="alert" style={{ margin: 0, color: "#C0281C", fontSize: 14 }}>{failure}</p> : null}
+      {/* For bots only: see the API route. */}
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1, opacity: 0 }} />
+      {failure ?<p role="alert" style={{ margin: 0, color: "#C0281C", fontSize: 14 }}>{failure}</p> : null}
       <Button type="submit" size="lg" full disabled={busy}>{busy ? "Joining…" : "Join the waitlist"}</Button>
       <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: "#5B6767" }}>
         By joining you agree to our <Link href="/privacy">privacy notice</Link>.
