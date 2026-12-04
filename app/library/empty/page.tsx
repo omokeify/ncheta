@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Screen from "@/screens/ScreenS204LibraryEmpty";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Library — empty" };
-
+// The empty state is what the library shows until something is added.
 export default function Page() {
-  return <Screen />;
+  redirect("/library");
 }

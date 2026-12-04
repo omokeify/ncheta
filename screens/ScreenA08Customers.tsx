@@ -1,163 +1,46 @@
-import type { CSSProperties } from "react";
-import { AdminNav } from "@/components/AdminNav";
-import { StatusChip } from "@/components/ds";
+import { Shell } from "@/components/admin/Shell";
+import { when, type Staff } from "@/lib/shop";
+
+export type Person = { name: string; email: string; phone: string; consent: boolean; at: string; source: string };
+
+function People({ title, rows, empty, list }: { title: string; rows: Person[]; empty: string; list: "waitlist" | "customers" }) {
+  return (
+    <div className="kpi">
+      <div className="row">
+        <h2 className="h2">{title} · {rows.length}</h2>
+        <a className="btn2" href={`/admin/customers/export?list=${list}`} download>Export CSV</a>
+      </div>
+      {rows.length ? (
+        <div className="wrapbox">
+          <table className="tbl">
+            <tbody>
+              <tr><th>Name</th><th>Email</th><th>Phone</th><th>Marketing</th>{list === "waitlist" ? <th>Source</th> : null}<th>{list === "waitlist" ? "Joined" : "Last order"}</th></tr>
+              {rows.slice(0, 200).map((p, i) => (
+                <tr key={i}>
+                  <td>{p.name}</td>
+                  <td>{p.email}</td>
+                  <td>{p.phone}</td>
+                  <td>{p.consent ? "Agreed" : "No"}</td>
+                  {list === "waitlist" ? <td>{p.source}</td> : null}
+                  <td className="mono" style={{ color: "#5B6767" }}>{when(p.at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <p className="p">{empty}</p>}
+      {rows.length > 200 ? <p className="p">Showing the newest 200. The export has them all.</p> : null}
+    </div>
+  );
+}
 
 // Design: A-08 Waitlist & customers
-export default function ScreenA08Customers() {
+export default function ScreenA08Customers({ staff, waitlist, customers }: { staff: Staff; waitlist: Person[] | null; customers: Person[] }) {
   return (
-    <div className="s-a-08 admin" style={{"background": "#F2F4EF", "display": "flex", "position": "relative"} as CSSProperties}>
-      <div style={{"display": "flex", "flexWrap": "wrap", "width": "100%", "minHeight": "900px"} as CSSProperties}>
-        <AdminNav active="Waitlist & customers" />
-        <main className="main">
-          <div className="row" style={{"flexWrap": "wrap"} as CSSProperties}>
-            <h1 className="h1" style={{"fontSize": "32px"} as CSSProperties}>
-              {"Waitlist & customers"}
-            </h1>
-            <div style={{"display": "flex", "gap": "8px", "flexWrap": "wrap"} as CSSProperties}>
-              <a className="btn2" href="#" data-todo>
-                Export CSV
-              </a>
-            </div>
-          </div>
-          <div style={{"display": "flex", "gap": "8px", "flexWrap": "wrap"} as CSSProperties}>
-            <input className="inp" aria-label={"Search people"} placeholder={"Search name, phone or email"} style={{"width": "320px"} as CSSProperties} />
-            <span className="chip on">
-              Everyone
-            </span>
-            <span className="chip">
-              Waitlist
-            </span>
-            <span className="chip">
-              Customers
-            </span>
-            <span className="chip">
-              Marketing consent
-            </span>
-          </div>
-          <div className="wrapbox">
-            <table className="tbl">
-              <tbody>
-                <tr>
-                  <th>
-                    Name
-                  </th>
-                  <th>
-                    Phone
-                  </th>
-                  <th>
-                    Source
-                  </th>
-                  <th>
-                    Marketing OK
-                  </th>
-                  <th>
-                    Type
-                  </th>
-                  <th>
-                    Joined
-                  </th>
-                </tr>
-                <tr>
-                  <td style={{"fontWeight": "700"} as CSSProperties}>
-                    Adaeze Okafor
-                  </td>
-                  <td className="mono">
-                    0803 123 4567
-                  </td>
-                  <td>
-                    <span className="mono" style={{"padding": "2px 8px", "borderRadius": "999px", "background": "#F2F4EF"} as CSSProperties}>
-                      ig
-                    </span>
-                  </td>
-                  <td>
-                    Yes
-                  </td>
-                  <td>
-                    <StatusChip tone={"lime"}>
-                      Customer
-                    </StatusChip>
-                  </td>
-                  <td className="mono" style={{"color": "#5B6767"} as CSSProperties}>
-                    12 Jan
-                  </td>
-                </tr>
-                <tr>
-                  <td style={{"fontWeight": "700"} as CSSProperties}>
-                    Tunde Bello
-                  </td>
-                  <td className="mono">
-                    0812 555 0199
-                  </td>
-                  <td>
-                    <span className="mono" style={{"padding": "2px 8px", "borderRadius": "999px", "background": "#F2F4EF"} as CSSProperties}>
-                      planner-ada
-                    </span>
-                  </td>
-                  <td>
-                    No
-                  </td>
-                  <td>
-                    <StatusChip tone={"neutral"}>
-                      Waitlist
-                    </StatusChip>
-                  </td>
-                  <td className="mono" style={{"color": "#5B6767"} as CSSProperties}>
-                    12 Jan
-                  </td>
-                </tr>
-                <tr>
-                  <td style={{"fontWeight": "700"} as CSSProperties}>
-                    Ngozi Eze
-                  </td>
-                  <td className="mono">
-                    0703 222 8811
-                  </td>
-                  <td>
-                    <span className="mono" style={{"padding": "2px 8px", "borderRadius": "999px", "background": "#F2F4EF"} as CSSProperties}>
-                      direct
-                    </span>
-                  </td>
-                  <td>
-                    Yes
-                  </td>
-                  <td>
-                    <StatusChip tone={"lime"}>
-                      Customer
-                    </StatusChip>
-                  </td>
-                  <td className="mono" style={{"color": "#5B6767"} as CSSProperties}>
-                    12 Jan
-                  </td>
-                </tr>
-                <tr>
-                  <td style={{"fontWeight": "700"} as CSSProperties}>
-                    Kemi Ade
-                  </td>
-                  <td className="mono">
-                    0905 888 1200
-                  </td>
-                  <td>
-                    <span className="mono" style={{"padding": "2px 8px", "borderRadius": "999px", "background": "#F2F4EF"} as CSSProperties}>
-                      whatsapp
-                    </span>
-                  </td>
-                  <td>
-                    No
-                  </td>
-                  <td>
-                    <StatusChip tone={"neutral"}>
-                      Waitlist
-                    </StatusChip>
-                  </td>
-                  <td className="mono" style={{"color": "#5B6767"} as CSSProperties}>
-                    12 Jan
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </main>
-      </div>
-    </div>
+    <Shell screen="s-a-08" active="Waitlist & customers" staff={staff} title="Waitlist & customers">
+      <p className="p">Only send marketing to people who agreed to it.</p>
+      {waitlist ? <People title="Waitlist" rows={waitlist} empty="No sign-ups yet." list="waitlist" /> : <p className="form-error">The waitlist couldn’t be read just now.</p>}
+      <People title="Customers who have ordered" rows={customers} empty="No orders yet." list="customers" />
+    </Shell>
   );
 }

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AppScreen } from "@/components/AppScreen";
+import type { Zone } from "@/lib/shop";
 
 // Design: S2-28 Delivery information
-export default function ScreenS228DeliveryInfo() {
+export default function ScreenS228DeliveryInfo({ zones }: { zones: Zone[] }) {
   return (
     <AppScreen className="s-s2-28" background="#FFFFFF">
       <header style={{"padding": "16px", "display": "flex", "alignItems": "center", "gap": "12px"} as CSSProperties}>
@@ -22,58 +23,20 @@ export default function ScreenS228DeliveryInfo() {
         <p className="p">
           Delivery is priced by state, and you always see it before you pay. Books are printed and dispatched by our partners in Enugu and Lagos.
         </p>
-        <div className="card" style={{"padding": "0 16px"} as CSSProperties}>
-          <div className="row" style={{"padding": "14px 0", "borderBottom": "1px solid #D9DDD6"} as CSSProperties}>
-            <span style={{"fontWeight": "600"} as CSSProperties}>
-              Enugu
-              <br />
-              <span className="mono" style={{"color": "#5B6767", "fontWeight": "400"} as CSSProperties}>
-                [x–y] days
+        <div className="card shop-list">
+          {zones.map((z) => (
+            <div className="row" key={z.id}>
+              <span style={{ fontWeight: 600 }}>
+                {z.name}
+                <br />
+                <span className="mono" style={{ color: "#5B6767", fontWeight: 400 }}>{z.days || "Time to be confirmed"}</span>
               </span>
-            </span>
-            <span style={{"fontFamily": "Space Mono, monospace", "fontWeight": "700"} as CSSProperties}>
-              At checkout
-            </span>
-          </div>
-          <div className="row" style={{"padding": "14px 0", "borderBottom": "1px solid #D9DDD6"} as CSSProperties}>
-            <span style={{"fontWeight": "600"} as CSSProperties}>
-              Lagos
-              <br />
-              <span className="mono" style={{"color": "#5B6767", "fontWeight": "400"} as CSSProperties}>
-                [x–y] days
-              </span>
-            </span>
-            <span style={{"fontFamily": "Space Mono, monospace", "fontWeight": "700"} as CSSProperties}>
-              At checkout
-            </span>
-          </div>
-          <div className="row" style={{"padding": "14px 0", "borderBottom": "1px solid #D9DDD6"} as CSSProperties}>
-            <span style={{"fontWeight": "600"} as CSSProperties}>
-              Rest of the southeast
-              <br />
-              <span className="mono" style={{"color": "#5B6767", "fontWeight": "400"} as CSSProperties}>
-                [x–y] days
-              </span>
-            </span>
-            <span style={{"fontFamily": "Space Mono, monospace", "fontWeight": "700"} as CSSProperties}>
-              At checkout
-            </span>
-          </div>
-          <div className="row" style={{"padding": "14px 0"} as CSSProperties}>
-            <span style={{"fontWeight": "600"} as CSSProperties}>
-              Rest of Nigeria
-              <br />
-              <span className="mono" style={{"color": "#5B6767", "fontWeight": "400"} as CSSProperties}>
-                [x–y] days
-              </span>
-            </span>
-            <span style={{"fontFamily": "Space Mono, monospace", "fontWeight": "700"} as CSSProperties}>
-              At checkout
-            </span>
-          </div>
+              <span className="mono-figure strong">At checkout</span>
+            </div>
+          ))}
         </div>
         <p className="p" style={{"fontSize": "13px"} as CSSProperties}>
-          Times are working days after printing. We’ll WhatsApp you a tracking update when your book ships.
+          Times are working days after printing. We’ll notify you in the app when your book ships.
         </p>
       </div>
     </AppScreen>

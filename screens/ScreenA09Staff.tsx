@@ -1,206 +1,75 @@
-import type { CSSProperties } from "react";
-import { AdminNav } from "@/components/AdminNav";
+import { invite, updateStaff } from "@/app/actions/admin";
+import { AdminForm } from "@/components/admin/forms";
+import { Shell } from "@/components/admin/Shell";
 import { StatusChip } from "@/components/ds";
+import { ROLES, type Role, type Staff } from "@/lib/shop";
+
+const MEANS: Record<Role, string> = {
+  owner: "Everything, including staff and payouts",
+  operations: "Orders, print status, prices, zones, templates",
+  support: "View orders and help customers",
+  marketing: "Waitlist reports and exports",
+};
+
+const RoleSelect = ({ value, label }: { value: Role; label: string }) => (
+  <select className="inp" name="role" defaultValue={value} aria-label={label}>
+    {(Object.keys(ROLES) as Role[]).map((r) => <option key={r} value={r}>{ROLES[r]}</option>)}
+  </select>
+);
 
 // Design: A-09 Staff & roles
-export default function ScreenA09Staff() {
+export default function ScreenA09Staff({ staff, team }: { staff: Staff; team: Staff[] }) {
   return (
-    <div className="s-a-09 admin" style={{"background": "#F2F4EF", "display": "flex", "position": "relative"} as CSSProperties}>
-      <div style={{"display": "flex", "flexWrap": "wrap", "width": "100%", "minHeight": "900px"} as CSSProperties}>
-        <AdminNav active="Staff & roles" />
-        <main className="main">
-          <div className="row" style={{"flexWrap": "wrap"} as CSSProperties}>
-            <h1 className="h1" style={{"fontSize": "32px"} as CSSProperties}>
-              {"Staff & roles"}
-            </h1>
-            <div style={{"display": "flex", "gap": "8px", "flexWrap": "wrap"} as CSSProperties}>
-              <a className="btn" href="#" data-todo>
-                Invite staff
-              </a>
-            </div>
-          </div>
-          <div className="wrapbox">
-            <table className="tbl">
-              <tbody>
-                <tr>
-                  <th>
-                    Name
-                  </th>
-                  <th>
-                    Email
-                  </th>
-                  <th>
-                    Role
-                  </th>
-                  <th>
-                    Status
-                  </th>
-                  <th />
-                </tr>
-                <tr>
-                  <td style={{"fontWeight": "700"} as CSSProperties}>
-                    Ifeoma N.
+    <Shell screen="s-a-09" active="Staff & roles" staff={staff} title="Staff & roles">
+      <div className="wrapbox">
+        <table className="tbl">
+          <tbody>
+            <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th /></tr>
+            {team.map((s) => {
+              const me = s.email === staff.email;
+              return (
+                <tr key={s.email}>
+                  <td>{s.name}</td>
+                  <td>{s.email}</td>
+                  <td>
+                    {me ? ROLES[s.role] : (
+                      <AdminForm action={updateStaff} className="adm-row">
+                        <input type="hidden" name="email" value={s.email} />
+                        <RoleSelect key={s.role} value={s.role} label={`Role of ${s.name}`} />
+                        <button type="submit" className="btn2">Save</button>
+                      </AdminForm>
+                    )}
                   </td>
                   <td>
-                    ifeoma@ncheta.com
+                    <StatusChip tone={!s.active ? "bad" : s.joined ? "good" : "neutral"}>{!s.active ? "Deactivated" : s.joined ? "Active" : "Invited"}</StatusChip>
                   </td>
                   <td>
-                    <select className="inp" aria-label={"Role for Ifeoma N."}>
-                      <option selected>
-                        Owner
-                      </option>
-                      <option>
-                        Operations
-                      </option>
-                      <option>
-                        Support
-                      </option>
-                      <option>
-                        Marketing
-                      </option>
-                    </select>
-                  </td>
-                  <td>
-                    <StatusChip tone={"good"}>
-                      Active
-                    </StatusChip>
-                  </td>
-                  <td>
-                    <a href="#" data-todo style={{"color": "#C0281C", "fontWeight": "700"} as CSSProperties}>
-                      Deactivate
-                    </a>
+                    {me ? "You" : (
+                      <AdminForm action={updateStaff} confirmText={s.active ? `Stop ${s.name} from using the console?` : undefined}>
+                        <input type="hidden" name="email" value={s.email} />
+                        <input type="hidden" name="active" value={s.active ? "no" : "yes"} />
+                        <button type="submit" className="btn2">{s.active ? "Deactivate" : "Reactivate"}</button>
+                      </AdminForm>
+                    )}
                   </td>
                 </tr>
-                <tr>
-                  <td style={{"fontWeight": "700"} as CSSProperties}>
-                    Chika O.
-                  </td>
-                  <td>
-                    chika@ncheta.com
-                  </td>
-                  <td>
-                    <select className="inp" aria-label={"Role for Chika O."}>
-                      <option>
-                        Owner
-                      </option>
-                      <option selected>
-                        Operations
-                      </option>
-                      <option>
-                        Support
-                      </option>
-                      <option>
-                        Marketing
-                      </option>
-                    </select>
-                  </td>
-                  <td>
-                    <StatusChip tone={"good"}>
-                      Active
-                    </StatusChip>
-                  </td>
-                  <td>
-                    <a href="#" data-todo style={{"color": "#C0281C", "fontWeight": "700"} as CSSProperties}>
-                      Deactivate
-                    </a>
-                  </td>
-                </tr>
-                <tr>
-                  <td style={{"fontWeight": "700"} as CSSProperties}>
-                    Bayo A.
-                  </td>
-                  <td>
-                    bayo@ncheta.com
-                  </td>
-                  <td>
-                    <select className="inp" aria-label={"Role for Bayo A."}>
-                      <option>
-                        Owner
-                      </option>
-                      <option>
-                        Operations
-                      </option>
-                      <option selected>
-                        Support
-                      </option>
-                      <option>
-                        Marketing
-                      </option>
-                    </select>
-                  </td>
-                  <td>
-                    <StatusChip tone={"good"}>
-                      Active
-                    </StatusChip>
-                  </td>
-                  <td>
-                    <a href="#" data-todo style={{"color": "#C0281C", "fontWeight": "700"} as CSSProperties}>
-                      Deactivate
-                    </a>
-                  </td>
-                </tr>
-                <tr>
-                  <td style={{"fontWeight": "700"} as CSSProperties}>
-                    Amaka U.
-                  </td>
-                  <td>
-                    amaka@ncheta.com
-                  </td>
-                  <td>
-                    <select className="inp" aria-label={"Role for Amaka U."}>
-                      <option>
-                        Owner
-                      </option>
-                      <option>
-                        Operations
-                      </option>
-                      <option>
-                        Support
-                      </option>
-                      <option selected>
-                        Marketing
-                      </option>
-                    </select>
-                  </td>
-                  <td>
-                    <StatusChip tone={"neutral"}>
-                      Invited
-                    </StatusChip>
-                  </td>
-                  <td>
-                    <a href="#" data-todo style={{"color": "#C0281C", "fontWeight": "700"} as CSSProperties}>
-                      Deactivate
-                    </a>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="kpi">
-            <h2 className="h2">
-              What each role can do
-            </h2>
-            <p className="p" style={{"fontSize": "14px"} as CSSProperties}>
-              <b>
-                Owner:
-              </b>
-              {" everything, including staff and payouts. "}
-              <b>
-                Operations:
-              </b>
-              {" orders, print status, prices, zones, templates. "}
-              <b>
-                Support:
-              </b>
-              {" view orders, help customers. "}
-              <b>
-                Marketing:
-              </b>
-              {" waitlist reports and exports."}
-            </p>
-          </div>
-        </main>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
-    </div>
+      <div className="kpi">
+        <h2 className="h2">Add a person</h2>
+        <AdminForm action={invite} className="adm-form wide" clear>
+          <div className="adm-row">
+            <input className="inp" name="name" aria-label="Name" placeholder="Name" required />
+            <input className="inp" name="email" type="email" aria-label="Work email" placeholder="Work email" required />
+            <RoleSelect value="support" label="Role" />
+            <button type="submit" className="btn">Add</button>
+          </div>
+        </AdminForm>
+        {(Object.keys(ROLES) as Role[]).map((r) => <p key={r} className="p" style={{ fontSize: 14 }}><b>{ROLES[r]}:</b> {MEANS[r]}</p>)}
+      </div>
+    </Shell>
   );
 }

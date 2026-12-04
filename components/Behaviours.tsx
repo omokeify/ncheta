@@ -18,13 +18,15 @@ export function Behaviours() {
     let timer: ReturnType<typeof setTimeout>;
     function onClick(event: MouseEvent) {
       const el = event.target as HTMLElement;
+      // Screens with real behaviour handle their own clicks.
+      if (el.closest("[data-live]")) return;
       const toggle = el.closest(".screen .toggle, .admin .toggle");
       if (toggle) {
         toggle.classList.toggle("on");
         return;
       }
       const choice = el.closest(".seg span, .chip, .radio");
-      if (choice?.parentElement && !choice.closest("a")) {
+      if (choice?.parentElement && !choice.closest("a, .studio")) {
         const group = choice.classList.contains("radio") ? choice.closest(".screen-col, .main") : choice.parentElement;
         const kind = choice.classList.contains("radio") ? ".radio" : choice.tagName.toLowerCase() + (choice.classList.contains("chip") ? ".chip" : "");
         group?.querySelectorAll(kind).forEach((other) => other.classList.remove("on"));

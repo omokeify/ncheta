@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "All screens", robots: { index: false
 const STAGES = [
   ["1", "Stage 1: waitlist"],
   ["2", "Stage 2: core app"],
+  ["studio", "Desktop editor"],
   ["2.5", "Stage 2.5: sharing"],
   ["admin", "Team console"],
   ["3", "Stage 3: growth"],

@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Screen from "@/screens/ScreenS233UploadFailed";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Upload failed" };
-
+// Failed files are listed on the upload screen.
 export default function Page() {
-  return <Screen />;
+  redirect("/library/uploading");
 }

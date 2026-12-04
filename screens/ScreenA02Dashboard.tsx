@@ -1,158 +1,73 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { AdminNav } from "@/components/AdminNav";
+import { Shell } from "@/components/admin/Shell";
+import type { Staff } from "@/lib/shop";
+
+export type Dashboard = {
+  staff: Staff;
+  denied: boolean;
+  orders: { today: number; toPrint: number; unpaid: number; stuck: number; attention: { id: string; issue: string }[] } | null;
+  waitlist: { total: number; sources: [string, number][] } | null;
+};
+
+const Kpi = ({ label, value, colour, href }: { label: string; value: number; colour: string; href?: string }) => (
+  <div className="kpi" style={{ background: colour }}>
+    <p className="mono" style={{ margin: 0, color: "#3D4A4A" }}>{href ? <Link href={href}>{label}</Link> : label}</p>
+    <p className="kpi-number">{value.toLocaleString("en-NG")}</p>
+  </div>
+);
 
 // Design: A-02 Dashboard
-export default function ScreenA02Dashboard() {
+export default function ScreenA02Dashboard({ staff, denied, orders, waitlist }: Dashboard) {
+  const most = waitlist?.sources[0]?.[1] ?? 1;
   return (
-    <div className="s-a-02 admin" style={{"background": "#F2F4EF", "display": "flex", "position": "relative"} as CSSProperties}>
-      <div style={{"display": "flex", "flexWrap": "wrap", "width": "100%", "minHeight": "900px"} as CSSProperties}>
-        <AdminNav active="Dashboard" />
-        <main className="main">
-          <div className="row" style={{"flexWrap": "wrap"} as CSSProperties}>
-            <h1 className="h1" style={{"fontSize": "32px"} as CSSProperties}>
-              Today
-            </h1>
-            <div style={{"display": "flex", "gap": "8px", "flexWrap": "wrap"} as CSSProperties}>
-              <span className="mono" style={{"color": "#3D4A4A", "alignSelf": "center"} as CSSProperties}>
-                Sample data
-              </span>
-            </div>
-          </div>
-          <div style={{"display": "grid", "gridTemplateColumns": "repeat(5, minmax(0, 1fr))", "gap": "12px"} as CSSProperties}>
-            <div className="kpi" style={{"background": "#FFFFFF"} as CSSProperties}>
-              <p className="mono" style={{"margin": "0", "color": "#3D4A4A"} as CSSProperties}>
-                Orders today
-              </p>
-              <p style={{"margin": "0", "fontSize": "40px", "lineHeight": "1", "fontWeight": "300", "letterSpacing": "-0.04em"} as CSSProperties}>
-                12
-              </p>
-            </div>
-            <div className="kpi" style={{"background": "#FFD3BC"} as CSSProperties}>
-              <p className="mono" style={{"margin": "0", "color": "#3D4A4A"} as CSSProperties}>
-                Waiting to send to print
-              </p>
-              <p style={{"margin": "0", "fontSize": "40px", "lineHeight": "1", "fontWeight": "300", "letterSpacing": "-0.04em"} as CSSProperties}>
-                4
-              </p>
-            </div>
-            <div className="kpi" style={{"background": "#FBDAD6"} as CSSProperties}>
-              <p className="mono" style={{"margin": "0", "color": "#3D4A4A"} as CSSProperties}>
-                Failed payments
-              </p>
-              <p style={{"margin": "0", "fontSize": "40px", "lineHeight": "1", "fontWeight": "300", "letterSpacing": "-0.04em"} as CSSProperties}>
-                2
-              </p>
-            </div>
-            <div className="kpi" style={{"background": "#FFE6D4"} as CSSProperties}>
-              <p className="mono" style={{"margin": "0", "color": "#3D4A4A"} as CSSProperties}>
-                Stuck over 2 days
-              </p>
-              <p style={{"margin": "0", "fontSize": "40px", "lineHeight": "1", "fontWeight": "300", "letterSpacing": "-0.04em"} as CSSProperties}>
-                1
-              </p>
-            </div>
-            <div className="kpi" style={{"background": "#E5FDCB"} as CSSProperties}>
-              <p className="mono" style={{"margin": "0", "color": "#3D4A4A"} as CSSProperties}>
-                Waitlist total
-              </p>
-              <p style={{"margin": "0", "fontSize": "40px", "lineHeight": "1", "fontWeight": "300", "letterSpacing": "-0.04em"} as CSSProperties}>
-                1,284
-              </p>
-            </div>
-          </div>
-          <div style={{"display": "flex", "gap": "16px", "flexWrap": "wrap"} as CSSProperties}>
-            <div className="kpi" style={{"flex": "1 1 420px"} as CSSProperties}>
-              <h2 className="h2">
-                Needs attention
-              </h2>
+    <Shell screen="s-a-02" active="Dashboard" staff={staff} title="Today">
+      {denied ? <p className="form-error">Your role doesn’t include that page.</p> : null}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: "12px" }}>
+        {orders ? (
+          <>
+            <Kpi label="Orders today" value={orders.today} colour="#FFFFFF" href="/admin/orders" />
+            <Kpi label="Waiting to send to print" value={orders.toPrint} colour="#FFD3BC" href="/admin/orders?status=paid" />
+            <Kpi label="Not paid" value={orders.unpaid} colour="#FBDAD6" href="/admin/orders?status=pending_payment" />
+            <Kpi label="Stuck over 2 days" value={orders.stuck} colour="#FFE6D4" />
+          </>
+        ) : null}
+        {waitlist ? <Kpi label="Waitlist total" value={waitlist.total} colour="#E5FDCB" href="/admin/customers" /> : null}
+      </div>
+      <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
+        {orders ? (
+          <div className="kpi" style={{ flex: "1 1 420px" }}>
+            <h2 className="h2">Needs attention</h2>
+            {orders.attention.length ? (
               <table className="tbl">
                 <tbody>
-                  <tr>
-                    <th>
-                      Order
-                    </th>
-                    <th>
-                      Issue
-                    </th>
-                    <th />
-                  </tr>
-                  <tr>
-                    <td style={{"fontFamily": "Space Mono, monospace"} as CSSProperties}>
-                      NC-4790
-                    </td>
-                    <td>
-                      In “Printing” for 3 days
-                    </td>
-                    <td>
-                      <Link href="/admin/orders/detail" style={{"fontWeight": "700"} as CSSProperties}>
-                        Open
-                      </Link>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style={{"fontFamily": "Space Mono, monospace"} as CSSProperties}>
-                      NC-4822
-                    </td>
-                    <td>
-                      Payment failed twice
-                    </td>
-                    <td>
-                      <Link href="/admin/orders/detail" style={{"fontWeight": "700"} as CSSProperties}>
-                        Open
-                      </Link>
-                    </td>
-                  </tr>
+                  <tr><th>Order</th><th>Issue</th><th /></tr>
+                  {orders.attention.map((a) => (
+                    <tr key={a.id + a.issue}>
+                      <td className="mono-figure">{a.id}</td>
+                      <td>{a.issue}</td>
+                      <td><Link href={`/admin/orders/detail?order=${a.id}`} style={{ fontWeight: 700 }}>Open</Link></td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
-            </div>
-            <div className="kpi" style={{"flex": "1 1 420px"} as CSSProperties}>
-              <h2 className="h2">
-                Waitlist by source
-              </h2>
-              <p className="p" style={{"fontSize": "13px"} as CSSProperties}>
-                Sign-ups show interest only. They are not orders.
-              </p>
-              <div style={{"display": "flex", "alignItems": "center", "gap": "12px"} as CSSProperties}>
-                <span style={{"width": "140px", "fontSize": "14px"} as CSSProperties}>
-                  Instagram
-                </span>
-                <span style={{"height": "14px", "width": "100%", "maxWidth": "360px", "background": "#243838", "borderRadius": "3px"} as CSSProperties} />
-                <span style={{"fontFamily": "Space Mono, monospace", "fontSize": "13px"} as CSSProperties}>
-                  520
-                </span>
-              </div>
-              <div style={{"display": "flex", "alignItems": "center", "gap": "12px"} as CSSProperties}>
-                <span style={{"width": "140px", "fontSize": "14px"} as CSSProperties}>
-                  planner-ada
-                </span>
-                <span style={{"height": "14px", "width": "59%", "maxWidth": "360px", "background": "#243838", "borderRadius": "3px"} as CSSProperties} />
-                <span style={{"fontFamily": "Space Mono, monospace", "fontSize": "13px"} as CSSProperties}>
-                  310
-                </span>
-              </div>
-              <div style={{"display": "flex", "alignItems": "center", "gap": "12px"} as CSSProperties}>
-                <span style={{"width": "140px", "fontSize": "14px"} as CSSProperties}>
-                  Direct
-                </span>
-                <span style={{"height": "14px", "width": "48%", "maxWidth": "360px", "background": "#243838", "borderRadius": "3px"} as CSSProperties} />
-                <span style={{"fontFamily": "Space Mono, monospace", "fontSize": "13px"} as CSSProperties}>
-                  254
-                </span>
-              </div>
-              <div style={{"display": "flex", "alignItems": "center", "gap": "12px"} as CSSProperties}>
-                <span style={{"width": "140px", "fontSize": "14px"} as CSSProperties}>
-                  WhatsApp share
-                </span>
-                <span style={{"height": "14px", "width": "38%", "maxWidth": "360px", "background": "#243838", "borderRadius": "3px"} as CSSProperties} />
-                <span style={{"fontFamily": "Space Mono, monospace", "fontSize": "13px"} as CSSProperties}>
-                  200
-                </span>
-              </div>
-            </div>
+            ) : <p className="p">Nothing is waiting on you.</p>}
           </div>
-        </main>
+        ) : null}
+        {waitlist ? (
+          <div className="kpi" style={{ flex: "1 1 420px" }}>
+            <h2 className="h2">Waitlist by source</h2>
+            <p className="p" style={{ fontSize: "13px" }}>Sign-ups show interest only. They are not orders.</p>
+            {waitlist.sources.map(([name, count]) => (
+              <div className="bar" key={name}>
+                <span>{name}</span>
+                <i style={{ width: `${Math.max(2, (count / most) * 55)}%` }} />
+                <span>{count}</span>
+              </div>
+            ))}
+            {waitlist.total ? null : <p className="p">No sign-ups yet.</p>}
+          </div>
+        ) : null}
       </div>
-    </div>
+    </Shell>
   );
 }

@@ -1,164 +1,48 @@
-import type { CSSProperties } from "react";
-import { AdminNav } from "@/components/AdminNav";
+import { updatePrices } from "@/app/actions/admin";
+import { AdminForm } from "@/components/admin/forms";
+import { Shell } from "@/components/admin/Shell";
+import { BANDS, COVERS, SIZES, priceKey, when, type CoverId, type Prices, type SizeId, type Staff } from "@/lib/shop";
+
+type Change = { at: string; by: string; what: string };
 
 // Design: A-05 Pricing
-export default function ScreenA05Pricing() {
+export default function ScreenA05Pricing({ staff, prices, changes, sample }: { staff: Staff; prices: Prices; changes: Change[]; sample: boolean }) {
   return (
-    <div className="s-a-05 admin" style={{"background": "#F2F4EF", "display": "flex", "position": "relative"} as CSSProperties}>
-      <div style={{"display": "flex", "flexWrap": "wrap", "width": "100%", "minHeight": "900px"} as CSSProperties}>
-        <AdminNav active="Pricing" />
-        <main className="main">
-          <div className="row" style={{"flexWrap": "wrap"} as CSSProperties}>
-            <h1 className="h1" style={{"fontSize": "32px"} as CSSProperties}>
-              Pricing
-            </h1>
-            <div style={{"display": "flex", "gap": "8px", "flexWrap": "wrap"} as CSSProperties}>
-              <a className="btn" href="#" data-todo>
-                Save prices
-              </a>
-            </div>
-          </div>
-          <p className="p">
-            Book price by size, cover and page band. Delivery is set under Delivery zones. Prices go live for new orders only.
-          </p>
-          <div className="wrapbox">
-            <table className="tbl">
-              <tbody>
-                <tr>
-                  <th>
-                    Size
-                  </th>
-                  <th>
-                    Cover
-                  </th>
-                  <th>
-                    20–40 pages
-                  </th>
-                  <th>
-                    42–60 pages
-                  </th>
-                  <th>
-                    62–80 pages
-                  </th>
-                </tr>
-                <tr>
-                  <td>
-                    Small square 20×20
-                  </td>
-                  <td>
-                    Softcover
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    Small square 20×20
-                  </td>
-                  <td>
-                    Hardcover
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    Medium landscape 28×21
-                  </td>
-                  <td>
-                    Softcover
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    Medium landscape 28×21
-                  </td>
-                  <td>
-                    Hardcover
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    Large square 30×30
-                  </td>
-                  <td>
-                    Softcover
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    Large square 30×30
-                  </td>
-                  <td>
-                    Hardcover
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                  <td>
-                    <input className="inp" aria-label={"Price"} defaultValue={"₦[price]"} style={{"width": "110px", "fontFamily": "Space Mono, monospace"} as CSSProperties} />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="kpi">
-            <h2 className="h2">
-              Change history
-            </h2>
-            <p className="mono" style={{"margin": "0", "color": "#5B6767"} as CSSProperties}>
-              14 Feb 09:10 · Ifeoma N. · Hardcover prices updated
-            </p>
-            <p className="mono" style={{"margin": "0", "color": "#5B6767"} as CSSProperties}>
-              02 Feb 16:44 · Chika O. · Large square added
-            </p>
-          </div>
-        </main>
-      </div>
-    </div>
+    <Shell screen="s-a-05" active="Pricing" staff={staff} title="Pricing">
+      <p className="p">Book price in naira by size, cover and page band. Delivery is set under Delivery zones. Prices go live for new orders only. Leave a box empty to stop selling that option.</p>
+      {sample ? <p className="dev-note">These are made-up test prices for development. Save real ones to replace them.</p> : null}
+      <AdminForm action={updatePrices} className="adm-form wide">
+        <div className="wrapbox">
+          <table className="tbl">
+            <tbody>
+              <tr><th>Size</th><th>Cover</th>{BANDS.map((b) => <th key={b.label}>{b.label}</th>)}</tr>
+              {(Object.keys(SIZES) as SizeId[]).flatMap((size) =>
+                (Object.keys(COVERS) as CoverId[]).map((cover) => (
+                  <tr key={size + cover}>
+                    <td>{SIZES[size]}</td>
+                    <td>{COVERS[cover]}</td>
+                    {BANDS.map((band, i) => {
+                      const key = priceKey(size, cover, i);
+                      return (
+                        <td key={key}>
+                          <input className="inp" name={key} inputMode="numeric" aria-label={`${SIZES[size]}, ${COVERS[cover]}, ${band.label}`} defaultValue={prices[key] ?? ""} style={{ width: "110px", fontFamily: "Space Mono, monospace" }} />
+                        </td>
+                      );
+                    })}
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        </div>
+        <button type="submit" className="btn" style={{ alignSelf: "flex-start" }}>Save prices</button>
+      </AdminForm>
+      {changes.length ? (
+        <div className="kpi">
+          <h2 className="h2">Change history</h2>
+          {changes.map((c) => <p key={c.at} className="p" style={{ fontSize: 14 }}>{when(c.at)} · {c.by} · {c.what}</p>)}
+        </div>
+      ) : null}
+    </Shell>
   );
 }

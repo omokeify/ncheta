@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { staffSignOut } from "@/app/actions/admin";
+import { ROLES, can, type Permission, type Staff } from "@/lib/shop";
 import { Logo } from "./Logo";
 
 const ITEMS = [
@@ -19,24 +21,30 @@ function Icon({ d, size = 20 }: { d: string; size?: number }) {
   );
 }
 
-export function AdminNav({ active }: { active: string }) {
+const NEEDS: Record<string, Permission> = {
+  Orders: "orders.view", Pricing: "pricing", "Delivery zones": "pricing", Templates: "pricing", "Waitlist & customers": "customers", "Staff & roles": "staff",
+};
+
+export function AdminNav({ active, staff }: { active: string; staff: Staff }) {
   return (
     <nav className="side" aria-label="Admin">
       <div style={{ padding: "0 8px 20px" }}>
         <Logo tone="lime" style={{ width: "112px" }} />
         <p className="mono" style={{ margin: "8px 0 0", color: "#C3CCC6" }}>Team console</p>
       </div>
-      {ITEMS.map(([label, href, d]) => (
+      {ITEMS.filter(([label]) => !NEEDS[label] || can(staff.role, NEEDS[label])).map(([label, href, d]) => (
         <Link key={href} href={href} className={active === label ? "si on" : "si"} aria-current={active === label ? "page" : undefined}>
           <Icon d={d} />{label}
         </Link>
       ))}
       <div style={{ marginTop: "auto", padding: 12, borderTop: "1px solid #3A5050" }}>
-        <p style={{ margin: 0, fontWeight: 700 }}>Ifeoma N.</p>
-        <p className="mono" style={{ margin: "2px 0 0", color: "#C3CCC6" }}>Owner</p>
-        <Link href="/admin/login" className="si" style={{ padding: 0, marginTop: 8 }}>
-          <Icon size={18} d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />Log out
-        </Link>
+        <p style={{ margin: 0, fontWeight: 700 }}>{staff.name}</p>
+        <p className="mono" style={{ margin: "2px 0 0", color: "#C3CCC6" }}>{ROLES[staff.role]}</p>
+        <form action={staffSignOut}>
+          <button type="submit" className="si adm-logout">
+            <Icon size={18} d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />Log out
+          </button>
+        </form>
       </div>
     </nav>
   );

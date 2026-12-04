@@ -4,6 +4,8 @@ import { Behaviours } from "@/components/Behaviours";
 import "./design.css";
 import "./screens.css";
 import "./responsive.css";
+import "./library.css";
+import "./shop.css";
 
 export const metadata: Metadata = {
   title: { default: "Ncheta: memory, kept", template: "%s · Ncheta" },

@@ -1,0 +1,170 @@
+"use server";
+
+// Team console actions. Each one checks the staff member's role itself: pages being hidden is not enough.
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { parseTarget } from "@/lib/library";
+import { BANDS, COVERS, ROLES, SIZES, STATES, STATUS, priceKey, type CoverId, type Prices, type Role, type SizeId, type Status, type Zone } from "@/lib/shop";
+import { UserError } from "@/lib/server/config";
+import { data } from "@/lib/server/data";
+import { notify } from "@/lib/server/shop/notify";
+import { advance, anyOrder, clearRefund } from "@/lib/server/shop/orders";
+import { saveZones, savePrices, zones } from "@/lib/server/shop/settings";
+import { changeStaff, inviteStaff, recordLogin, requireStaffFor, staffFor } from "@/lib/server/shop/staff";
+
+export type AdminState = { error?: string; ok?: string; email?: string; devCode?: string };
+
+const text = (form: FormData, name: string, max = 200) => String(form.get(name) ?? "").trim().slice(0, max);
+
+function problem(error: unknown): AdminState {
+  if (error instanceof UserError) return { error: error.message };
+  console.error("[ncheta]", error);
+  return { error: "Something went wrong. Please try again." };
+}
+
+async function run(work: () => Promise<string>): Promise<AdminState> {
+  try {
+    const ok = await work();
+    revalidatePath("/admin", "layout");
+    return { ok };
+  } catch (error) {
+    return problem(error);
+  }
+}
+
+/* ---------- Log in ---------- */
+
+export async function staffLogin(previous: AdminState, form: FormData): Promise<AdminState> {
+  const target = parseTarget("email", text(form, "email"));
+  if (!target) return { error: "Enter your work email address." };
+  const code = text(form, "code", 12).replace(/\D/g, "");
+  try {
+    const staff = await staffFor(target.value);
+    if (!form.get("step")) {
+      // Same answer whether or not the address is on the list, so it can't be used to find staff.
+      if (staff) await data().sendCode(target, "email");
+      return { email: target.value, devCode: (await data().peekCode(target)) ?? undefined };
+    }
+    const user = staff && code.length === 6 ? await data().verifyCode(target, code) : null;
+    if (!user) return { ...previous, email: target.value, error: "That code isn’t right, or it has expired." };
+    await recordLogin(staff!);
+  } catch (error) {
+    return { ...previous, ...problem(error) };
+  }
+  redirect("/admin");
+}
+
+export async function staffSignOut() {
+  await data().signOut();
+  redirect("/admin/login");
+}
+
+/* ---------- Orders ---------- */
+
+export async function advanceOrder(_: AdminState, form: FormData) {
+  return run(async () => {
+    await requireStaffFor("orders.update");
+    const to = text(form, "to") as Status;
+    await advance(text(form, "order", 20), to);
+    return `Marked as ${STATUS[to].label.toLowerCase()}. The customer has been notified in the app.`;
+  });
+}
+
+export async function messageCustomer(_: AdminState, form: FormData) {
+  return run(async () => {
+    await requireStaffFor("orders.update");
+    const order = await anyOrder(text(form, "order", 20));
+    const message = text(form, "message", 300);
+    if (!order) throw new UserError("Order not found.", 404);
+    if (!message) throw new UserError("Write the message first.");
+    await notify(order.ownerId, `About order ${order.id}`, message, `/order/status?order=${order.id}`);
+    return "Sent. It appears in their notifications in the app.";
+  });
+}
+
+export async function markRefunded(_: AdminState, form: FormData) {
+  return run(async () => {
+    await requireStaffFor("orders.update");
+    await clearRefund(text(form, "order", 20));
+    return "Recorded as refunded.";
+  });
+}
+
+/* ---------- Prices and zones ---------- */
+
+function amount(value: string, what: string) {
+  const clean = value.replace(/[₦,\s]/g, "");
+  if (!clean) return null;
+  const n = Number(clean);
+  if (!Number.isSafeInteger(n) || n < 0 || n > 10_000_000) throw new UserError(`${what}: enter a whole number of naira.`);
+  return n;
+}
+
+export async function updatePrices(_: AdminState, form: FormData) {
+  return run(async () => {
+    const staff = await requireStaffFor("pricing");
+    const values: Prices = {};
+    for (const size of Object.keys(SIZES) as SizeId[]) {
+      for (const cover of Object.keys(COVERS) as CoverId[]) {
+        BANDS.forEach((band, i) => {
+          const key = priceKey(size, cover, i);
+          const n = amount(text(form, key), `${SIZES[size]}, ${COVERS[cover]}, ${band.label}`);
+          if (n) values[key] = n;
+        });
+      }
+    }
+    await savePrices(values, staff.name);
+    return "Prices saved. They apply to new orders only.";
+  });
+}
+
+export async function updateZones(_: AdminState, form: FormData) {
+  return run(async () => {
+    const staff = await requireStaffFor("pricing");
+    const next: Zone[] = (await zones()).map((z) => ({ ...z, price: amount(text(form, `price.${z.id}`), z.name), days: text(form, `days.${z.id}`, 60) }));
+    await saveZones(next, staff.name);
+    return "Delivery zones saved.";
+  });
+}
+
+export async function addZone(_: AdminState, form: FormData) {
+  return run(async () => {
+    const staff = await requireStaffFor("pricing");
+    const name = text(form, "name", 60);
+    const states = form.getAll("states").map(String).filter((s) => STATES.includes(s));
+    if (!name) throw new UserError("Name the zone.");
+    if (!states.length) throw new UserError("Choose at least one state.");
+    // A state belongs to one zone only, and the catch-all zone (no states listed) stays last.
+    const current = await zones();
+    const named = current.filter((z) => z.states.length).map((z) => ({ ...z, states: z.states.filter((s) => !states.includes(s)) })).filter((z) => z.states.length);
+    const added: Zone = { id: `z-${Date.now().toString(36)}`, name, states, price: amount(text(form, "price"), name), days: text(form, "days", 60) };
+    await saveZones([...named, added, ...current.filter((z) => !z.states.length)], staff.name);
+    return `${name} added.`;
+  });
+}
+
+/* ---------- Staff ---------- */
+
+export async function invite(_: AdminState, form: FormData) {
+  return run(async () => {
+    const by = await requireStaffFor("staff");
+    const target = parseTarget("email", text(form, "email"));
+    const name = text(form, "name", 60);
+    const role = text(form, "role") as Role;
+    if (!name || !target) throw new UserError("Enter a name and a work email.");
+    if (!(role in ROLES)) throw new UserError("Choose a role.");
+    if (target.value === by.email) throw new UserError("Ask another owner to change your own access.");
+    await inviteStaff(target.value, name, role);
+    return `${name} can now log in with ${target.value}. No invitation email is sent, so tell them.`;
+  });
+}
+
+export async function updateStaff(_: AdminState, form: FormData) {
+  return run(async () => {
+    const by = await requireStaffFor("staff");
+    const role = text(form, "role") as Role;
+    const toggle = form.get("active");
+    await changeStaff(by, text(form, "email").toLowerCase(), toggle === null ? (role in ROLES ? { role } : {}) : { active: toggle === "yes" });
+    return "Saved.";
+  });
+}

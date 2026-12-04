@@ -1,0 +1,202 @@
+"use client";
+
+// Add from phone (D-06) and the page-turning preview (D-07).
+
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Icon } from "./icons";
+import { type Book, type Photo, type TemplateId, CATEGORIES, TEMPLATES, pageCount, warnings } from "./model";
+import { PAGE_H, PAGE_W, SinglePage } from "./PageView";
+
+/** A modal dialog: the browser keeps focus inside and closes it on Escape. */
+function Modal({ label, className, onClose, children }: { label: string; className: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={className}
+      aria-label={label}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      {children}
+    </dialog>
+  );
+}
+
+export function PhoneDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal label="Add photos from your phone" className="phone-dialog" onClose={onClose}>
+      <div className="inner">
+        <div className="qrbox">
+          <span role="img" aria-label="QR code placeholder">
+            <Icon name="qr" size={120} />
+          </span>
+        </div>
+        <div className="steps-col">
+          <div className="row">
+            <h2 className="h2">Add from your phone</h2>
+            <button type="button" className="bare" aria-label="Close" onClick={onClose}>
+              <Icon name="close" />
+            </button>
+          </div>
+          <ol>
+            <li>Open your phone camera</li>
+            <li>Scan this code</li>
+            <li>Pick photos from your gallery</li>
+          </ol>
+          <p className="p">They appear here as they upload, and save to your library too. The code works for 15 minutes.</p>
+          <div className="waiting">
+            <i />
+            Phone upload isn’t connected yet. Use “Computer” for now.
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+export function NewBookDialog({ current, keeps, onStart, onClose }: { current: TemplateId; /** Whether the open book is kept beside the new one. */ keeps: boolean; onStart: (title: string, template: TemplateId) => void; onClose: () => void }) {
+  const [title, setTitle] = useState("");
+  const [template, setTemplate] = useState(current);
+  return (
+    <Modal label="Start a new book" className="phone-dialog new-dialog" onClose={onClose}>
+      <form
+        className="steps-col"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onStart(title.trim() || "Our book", template);
+        }}
+      >
+        <h2 className="h2">Start a new book</h2>
+        <p className="p">You get 40 empty pages. {keeps ? "The book you have open stays saved in your account." : "This replaces the book you have open. Undo brings it back until you close this page."}</p>
+        <label className="field">
+          Book title
+          <input value={title} maxLength={40} placeholder="For example, Ada & Emeka" onChange={(e) => setTitle(e.target.value)} autoFocus />
+        </label>
+        <label className="field">
+          Template
+          <select value={template} onChange={(e) => setTemplate(e.target.value as TemplateId)}>
+            {CATEGORIES.map((category) => (
+              <optgroup key={category} label={category}>
+                {(Object.keys(TEMPLATES) as TemplateId[])
+                  .filter((id) => TEMPLATES[id].categories[0] === category)
+                  .map((id) => (
+                    <option key={id} value={id}>
+                      {TEMPLATES[id].name}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <div className="actions">
+          <button type="button" className="cta2" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="cta">
+            Start book
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export function Preview({ book, photos, start, onOrder, onClose }: { book: Book; photos: Map<string, Photo>; start: number; onOrder: () => void; onClose: () => void }) {
+  const [index, setIndex] = useState(start);
+  const [turn, setTurn] = useState<{ from: number; forward: boolean } | null>(null);
+  const [scale, setScale] = useState(1);
+  const last = book.spreads.length - 1;
+  const low = book.spreads.reduce((n, s, i) => n + warnings(s, i, photos), 0);
+
+  useEffect(() => {
+    const fit = () => setScale(Math.min((window.innerWidth - 120) / (PAGE_W * 2), (window.innerHeight - 240) / PAGE_H, 1.6));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+
+  const go = (step: number) => {
+    const next = Math.min(last, Math.max(0, index + step));
+    if (next === index) return;
+    setTurn({ from: index, forward: step > 0 });
+    setIndex(next);
+  };
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+
+  // While a leaf turns, the page it uncovers shows beneath and the page it will cover stays until it lands.
+  const leftIndex = turn?.forward ? turn.from : index;
+  const rightIndex = turn && !turn.forward ? turn.from : index;
+  const props = { book, photos };
+
+  return (
+    <Modal label="Preview" className="preview" onClose={onClose}>
+      <header>
+        <button type="button" className="back ghost" aria-label="Back to Studio" onClick={onClose}>
+          <Icon name="back" size={22} />
+        </button>
+        <div>
+          <p className="name">Preview · {book.title}</p>
+          <p className="mono">How your printed book will look</p>
+        </div>
+        <span className="spacer" />
+        <span className={low ? "status warn" : "status"}>
+          <Icon name={low ? "warn" : "check"} size={18} />
+          {low ? `${low} may print blurry` : "No blurry photos"}
+        </span>
+        <button type="button" className="ctal" onClick={onOrder}>
+          Order
+        </button>
+      </header>
+      <div className="preview-body">
+        <div style={{ width: PAGE_W * 2 * scale, height: PAGE_H * scale }}>
+          <div className="flip" style={{ transform: `scale(${scale})` }}>
+            <div className="flip-page left">
+              <SinglePage {...props} index={leftIndex} side={0} />
+            </div>
+            <div className="flip-page right">
+              <SinglePage {...props} index={rightIndex} side={1} />
+            </div>
+            {turn ? (
+              <div key={`${turn.from}-${index}`} className={turn.forward ? "leaf forward" : "leaf backward"} onAnimationEnd={() => setTurn(null)}>
+                <div className="face">
+                  <SinglePage {...props} index={turn.forward ? turn.from : index} side={1} />
+                </div>
+                <div className="face reverse">
+                  <SinglePage {...props} index={turn.forward ? index : turn.from} side={0} />
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <div className="pager">
+          <button type="button" className="back ghost" aria-label="Previous pages" disabled={index === 0} onClick={() => go(-1)}>
+            <Icon name="back" />
+          </button>
+          <span className="mono" aria-live="polite">
+            {index === 0 ? "Cover" : `Pages ${index * 2 - 1}–${index * 2} of ${pageCount(book)}`}
+          </span>
+          <button type="button" className="back ghost" aria-label="Next pages" disabled={index === last} onClick={() => go(1)}>
+            <Icon name="next" />
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

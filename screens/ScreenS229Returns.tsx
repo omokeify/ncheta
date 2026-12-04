@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AppScreen } from "@/components/AppScreen";
+import { WhatsAppHelp } from "@/components/shop/parts";
 
 // Design: S2-29 Returns & reprints
 export default function ScreenS229Returns() {
@@ -48,12 +49,7 @@ export default function ScreenS229Returns() {
         </p>
       </div>
       <div style={{"marginTop": "auto", "padding": "16px 16px 28px", "borderTop": "1px solid #D9DDD6", "display": "flex", "flexDirection": "column", "gap": "10px", "background": "#FFFFFF"} as CSSProperties}>
-        <a className="cta2" href="#" data-todo>
-          <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"none"} stroke={"currentColor"} strokeWidth={"1.75"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"}>
-            <path d={"M4 20l1.5-4A8 8 0 1 1 8 18.5z"} />
-          </svg>
-          Ask us on WhatsApp
-        </a>
+        <WhatsAppHelp about="Hello Ncheta, I have a question about returns" label="Ask us on WhatsApp" />
       </div>
     </AppScreen>
   );

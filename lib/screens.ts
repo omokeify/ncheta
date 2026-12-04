@@ -522,5 +522,11 @@ export const SCREENS: ScreenInfo[] = [
     "title": "Join the waitlist — mobile",
     "route": "/waitlist",
     "stage": "1"
+  },
+  {
+    "code": "D-01",
+    "title": "Studio — desktop editor (D-01 to D-07)",
+    "route": "/studio",
+    "stage": "studio"
   }
 ];
