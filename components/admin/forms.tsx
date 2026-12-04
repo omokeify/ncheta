@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useActionState, useEffect, useRef, type ReactNode } from "react";
+import { CodeInput } from "@/components/CodeInput";
 import { staffLogin, type AdminState } from "@/app/actions/admin";
 import { keepForm } from "../keepForm";
 
@@ -25,6 +26,7 @@ export function AdminForm({ action, children, className, confirmText, clear }: {
 
 export function StaffLoginForm() {
   const [state, run, busy] = useActionState(staffLogin, {});
+  const [code, setCode] = useState("");
   return (
     <form onSubmit={keepForm(run)} aria-label="Staff log in" className="adm-login">
       <h1 className="h1">Log in to the team console</h1>
@@ -35,7 +37,7 @@ export function StaffLoginForm() {
           <input type="hidden" name="step" value="code" />
           <p className="p">If {state.email} is on the team list, a 6-digit code is on its way.</p>
           {state.devCode ? <p className="dev-note">Development: your code is <b>{state.devCode}</b></p> : null}
-          <label className="shop-field">Code<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required autoFocus /></label>
+          <label className="shop-field">Code<CodeInput value={code} onValue={setCode} required autoFocus /></label>
         </>
       ) : null}
       {state.error ? <p className="form-error" role="alert">{state.error}</p> : null}

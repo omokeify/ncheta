@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { CodeInput } from "@/components/CodeInput";
 import { addLogin, deleteAccount, keepAddress } from "@/app/actions/account";
 import { keepForm } from "@/components/keepForm";
 import { AddressFields } from "@/components/shop/forms";
@@ -26,6 +27,7 @@ export function SavedAddressForm({ value }: { value?: Address }) {
 
 export function AddLoginForm({ kind }: { kind: "phone" | "email" }) {
   const [state, run, busy] = useActionState(addLogin, {});
+  const [code, setCode] = useState("");
   const phone = kind === "phone";
   return (
     <form onSubmit={keepForm(run)} className="stack">
@@ -38,7 +40,7 @@ export function AddLoginForm({ kind }: { kind: "phone" | "email" }) {
         <>
           <input type="hidden" name="step" value="code" />
           {state.devCode ? <p className="dev-note">Local test mode: nothing was sent. Your code is <b>{state.devCode}</b></p> : <p className="p">We sent a 6-digit code to {state.sentTo}.</p>}
-          <label className="shop-field">Code<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required autoFocus /></label>
+          <label className="shop-field">Code<CodeInput value={code} onValue={setCode} required autoFocus /></label>
         </>
       ) : null}
       {state.error ? <p className="form-error" role="alert">{state.error}</p> : null}

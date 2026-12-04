@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { resendCode, verifyCode, type FormState } from "@/app/actions/auth";
 import { AppScreen } from "@/components/AppScreen";
+import { CodeInput } from "@/components/CodeInput";
 
 const WAIT = 30;
 
@@ -64,16 +65,7 @@ export default function ScreenS202Code({ to, channel, devCode }: Props) {
               {code[i]}
             </span>
           ))}
-          <input
-            name="code"
-            aria-label="6-digit code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            autoFocus
-          />
+          <CodeInput aria-label="6-digit code" value={code} onValue={setCode} autoFocus />
         </div>
         <div style={{ padding: "20px 16px 0", display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
           {left > 0 ? (
