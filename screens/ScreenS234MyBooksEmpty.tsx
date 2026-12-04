@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppScreen } from "@/components/AppScreen";
+import { SampleShelf } from "@/components/shop/SampleShelf";
 
 export const ScanLink = () => (
   <Link className="back" href="/scan" aria-label="Scan a book">
@@ -17,10 +18,14 @@ export default function ScreenS234MyBooksEmpty() {
         <h1 className="title">My books</h1>
         <ScanLink />
       </header>
-      <div className="shop-empty">
-        <div aria-hidden="true" className="empty-books"><i /><i /><i /></div>
-        <h2>No books yet</h2>
-        <p className="p">Pick an occasion and we’ll lay out your first book in minutes.</p>
+      <div className="shop-empty shelf-empty">
+        <h2>
+          Your first book,
+          <br />
+          <em>waiting to be made.</em>
+        </h2>
+        <SampleShelf />
+        <p className="p">That one is a sample. Pick an occasion and we’ll lay out yours in minutes.</p>
         <Link className="cta" href="/create">Create your first book</Link>
       </div>
     </AppScreen>
