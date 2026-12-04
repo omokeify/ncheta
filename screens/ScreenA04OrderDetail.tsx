@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { advanceOrder, markRefunded, messageCustomer } from "@/app/actions/admin";
+import { advanceOrder, markRefunded, messageCustomer, noteOrder } from "@/app/actions/admin";
 import { AdminForm } from "@/components/admin/forms";
 import { Shell } from "@/components/admin/Shell";
 import { BookPages } from "@/components/shop/book";
@@ -12,6 +12,8 @@ export type OrderDetail = {
   staff: Staff;
   order: Order;
   locked: { book: Book; photos: Photo[]; files: { id: string; name: string }[]; lockedAt: string } | null;
+  /** Written by the team, for the team. Newest first. */
+  notes: { at: string; by: string; text: string }[];
 };
 
 const Line = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -19,7 +21,7 @@ const Line = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 // Design: A-04 Order detail
-export default function ScreenA04OrderDetail({ staff, order, locked }: OrderDetail) {
+export default function ScreenA04OrderDetail({ staff, order, locked, notes }: OrderDetail) {
   const next = nextStatus(order.status);
   const update = can(staff.role, "orders.update");
   return (
@@ -87,6 +89,16 @@ export default function ScreenA04OrderDetail({ staff, order, locked }: OrderDeta
           </AdminForm>
         </div>
       ) : null}
+      <div className="kpi">
+        <h2 className="h2">Internal notes</h2>
+        <p className="p" style={{ fontSize: 13 }}>Only the team can read these.</p>
+        {notes.map((n) => <Line key={n.at} label={`${when(n.at)} · ${n.by}`}>{n.text}</Line>)}
+        <AdminForm action={noteOrder} className="adm-form wide" clear>
+          <input type="hidden" name="order" value={order.id} />
+          <input className="inp" name="note" aria-label="Internal note" placeholder="Add a note" maxLength={500} />
+          <button type="submit" className="btn2" style={{ alignSelf: "flex-start" }}>Add note</button>
+        </AdminForm>
+      </div>
       {locked ? (
         <div className="kpi">
           <h2 className="h2">Locked design</h2>

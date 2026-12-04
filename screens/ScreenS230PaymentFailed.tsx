@@ -15,6 +15,7 @@ export default function ScreenS230PaymentFailed({ order }: { order: Order }) {
         <h1 className="h1">Your payment didn’t go through</h1>
         <p className="p">Your book is saved and nothing has been lost. Try again, or choose another way to pay.</p>
         <p className="p">If your bank shows a debit, don’t pay twice. Send us order {order.id} and we’ll check it with Paystack.</p>
+        {order.failure ? <p className="mono">Reason from bank: {order.failure}</p> : null}
         <RetryForm order={order.id} current={order.method} />
         <WhatsAppHelp about={`Hello Ncheta, my payment for order ${order.id} failed`} />
       </div>

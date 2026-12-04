@@ -68,7 +68,7 @@ The Supabase and R2 code has not yet been run against real accounts. Sending cod
 
 Still missing from the library: resuming uploads after the app is closed (adding the files again
 skips the saved ones), converting HEIC photos and iPhone video for other browsers (the planned
-background worker), low-quality warnings and account deletion.
+background worker), low-quality warnings.
 
 ### Studio and accounts
 
@@ -143,6 +143,27 @@ and one voice note of up to a minute. Share it by link, QR image or WhatsApp; th
   the library, and then come off the card.
 - Not yet run on real Supabase and R2, or on a real phone.
 
+### Account, notifications and team notes
+
+- Account: orders, notifications, log-in methods (add a phone number or email), saved addresses, email updates,
+  and deleting the account. Deleting keeps order records and is refused while a book is on its way or a refund is owed.
+- Email updates need the Resend settings. WhatsApp updates need `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` and an approved
+  template named in `NCHETA_WHATSAPP_TEMPLATE`; without them the switch is hidden. Neither WhatsApp sending nor
+  Supabase's log-in method and account removal calls have been run against real accounts.
+- With the Resend settings, the code for adding an email goes through Resend. Without them, Supabase's
+  "change email" template also needs `{{ .Token }}`.
+- Console: internal notes on orders, search and filters on waitlist and customers, template switches, and an
+  invitation email to new staff.
+
+### Shared albums and offline
+
+- An album's “Invite family” page makes a link (`/a/<code>`). People with it see small copies of the photos; if the
+  owner allows adding, they log in and add photos, which are saved in the owner's library and use the owner's space.
+  Videos show as a still picture, and guests can't add videos. The owner can remove a person or stop sharing.
+- `public/sw.js` shows `/offline` when a page can't load, and the app shows a notice while the connection is down.
+  It works only in a production build, and uploads still need Ncheta to stay open.
+- Not yet run against real Supabase and R2.
+
 ### Print files
 
 For a paid order, staff open `cover.pdf` and `pages.pdf` from the order in `/admin` and choose
@@ -176,12 +197,12 @@ sits slightly to the side, on screen and in print.
 ### Not built yet
 
 - Sending print files to the printer automatically, and CMYK conversion.
-- Order updates by WhatsApp, SMS and email: notifications are in the app only.
+- Order updates by SMS. Email and WhatsApp copies of notifications are sent only when set up (see below).
 - Square page shapes: the designers draw 28 × 21 cm pages, so only that size can be ordered.
-- Template upload and publishing in the console (the screen is a sample).
-- The offline screen, shared albums, events, recap, gifts, family tree and WhatsApp upload. Their
-  screens are still the design's samples (listed at `/screens`); the app's menus and home pages don't
-  link to shared albums.
+- Template upload in the console. Templates can be switched on and off.
+- Sending print files to the printer again from an order.
+- Events, recap, gifts, family tree and WhatsApp upload. Their screens are still the design's samples
+  (listed at `/screens`).
 
 **Before any public deployment:**
 

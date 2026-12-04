@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { TemplatesOff } from "@/components/studio/templates-off";
+import { hiddenTemplates } from "@/lib/server/shop/settings";
 import { redirect } from "next/navigation";
 import { DesktopRedirect } from "@/components/DesktopRedirect";
 import { PhoneStyles } from "@/components/phone/PhoneStyles";
@@ -24,7 +26,9 @@ export default async function Page({ searchParams }: { searchParams: Query }) {
     <>
       <DesktopRedirect to={`/studio?book=${encodeURIComponent(saved.id)}`} />
       <PhoneStyles />
-      <Screen account={{ bookId: saved.id, book: saved.book, photos: await studioPhotos(user.id) }} first={SHEETS.find((s) => s === sheet)} />
+      <TemplatesOff off={await hiddenTemplates().catch(() => [])}>
+        <Screen account={{ bookId: saved.id, book: saved.book, photos: await studioPhotos(user.id) }} first={SHEETS.find((s) => s === sheet)} />
+      </TemplatesOff>
     </>
   );
 }

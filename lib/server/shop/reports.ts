@@ -45,3 +45,32 @@ export async function waitlist() {
 export type Customer = { id: string; name: string; email: string; phone: string; marketingConsent: boolean; lastOrderAt: string };
 
 export const customers = async () => (await store().list<Customer>("customers")).sort((a, b) => b.lastOrderAt.localeCompare(a.lastOrderAt));
+
+/* ---------- Everyone: the waitlist and the people who have ordered, as one list ---------- */
+
+export type Person = { name: string; email: string; phone: string; consent: boolean; source: string; type: "Customer" | "Waitlist"; at: string };
+
+export const PEOPLE_FILTERS = { everyone: "Everyone", waitlist: "Waitlist", customers: "Customers", consent: "Marketing consent" } as const;
+export type PeopleFilter = keyof typeof PEOPLE_FILTERS;
+export const peopleFilter = (raw: string): PeopleFilter => (Object.hasOwn(PEOPLE_FILTERS, raw) ? (raw as PeopleFilter) : "everyone");
+
+/** One row per email: someone who joined the waitlist and then ordered counts as a customer. */
+export async function people(show: PeopleFilter, q: string) {
+  const [signups, buyers] = await Promise.all([waitlist(), customers()]);
+  const byEmail = new Map<string, Person & { joined: boolean }>();
+  for (const s of signups ?? []) {
+    byEmail.set(s.email.toLowerCase(), { name: s.name, email: s.email, phone: s.phone, consent: s.marketingConsent, source: s.source || "Direct", type: "Waitlist", at: s.joinedAt, joined: true });
+  }
+  for (const c of buyers) {
+    const was = byEmail.get(c.email.toLowerCase());
+    // Their latest word on marketing is the one given with their account.
+    byEmail.set(c.email.toLowerCase(), { name: c.name, email: c.email, phone: c.phone, consent: c.marketingConsent, source: was?.source ?? "—", type: "Customer", at: was?.at ?? c.lastOrderAt, joined: !!was });
+  }
+  const needle = q.trim().toLowerCase();
+  const digits = needle.replace(/\D/g, "").replace(/^0/, "");
+  const rows = [...byEmail.values()]
+    .filter((p) => (show === "waitlist" ? p.joined : show === "customers" ? p.type === "Customer" : show === "consent" ? p.consent : true))
+    .filter((p) => !needle || p.name.toLowerCase().includes(needle) || p.email.toLowerCase().includes(needle) || (digits.length >= 3 && p.phone.includes(digits)))
+    .sort((a, b) => b.at.localeCompare(a.at));
+  return { rows, waitlistFailed: signups === null };
+}

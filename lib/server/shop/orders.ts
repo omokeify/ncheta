@@ -183,12 +183,16 @@ export async function markPaid(id: string, reference: string) {
     return null;
   });
   if (first && order) {
-    await notify(order.ownerId, "Payment received", `Order ${order.id}: ${order.title} is paid. We’ll send it to print.`, link(order.id));
+    await notify(order.ownerId, "Payment received", `Order ${order.id}: ${order.title} is paid. We’ll send it to print.`, link(order.id), order.email);
   }
 }
 
 export async function rememberReference(id: string, reference: string) {
-  await change(id, (o) => (o.status === "pending_payment" ? { ...o, paymentRef: reference } : null));
+  await change(id, (o) => (o.status === "pending_payment" ? { ...o, paymentRef: reference, failure: "" } : null));
+}
+
+export async function rememberFailure(id: string, failure: string) {
+  await change(id, (o) => (o.status === "pending_payment" ? { ...o, failure: failure.slice(0, 120) } : null));
 }
 
 export async function setPaymentMethod(ownerId: string, id: string, method: Method) {
@@ -201,7 +205,7 @@ export async function cancelOrder(ownerId: string, id: string) {
     return { ...move(o, "cancelled"), refundDue: o.status !== "pending_payment" || o.refundDue };
   });
   if (!order) throw new UserError("This order can’t be cancelled any more.", 409);
-  await notify(ownerId, "Order cancelled", `Order ${order.id} was cancelled.${order.refundDue ? " We’ll refund your payment." : ""}`, link(order.id));
+  await notify(ownerId, "Order cancelled", `Order ${order.id} was cancelled.${order.refundDue ? " We’ll refund your payment." : ""}`, link(order.id), order.email);
   return order;
 }
 
@@ -228,7 +232,7 @@ const NEWS: Partial<Record<Status, string>> = {
 export async function advance(id: string, to: Status) {
   const order = await change(id, (o) => (nextStatus(o.status) === to ? move(o, to) : null));
   if (!order) throw new UserError(`This order can’t be moved to “${STATUS[to]?.label ?? to}”.`, 409);
-  await notify(order.ownerId, STATUS[to].label, `Order ${order.id}: ${order.title} ${NEWS[to]}.`, link(order.id));
+  await notify(order.ownerId, STATUS[to].label, `Order ${order.id}: ${order.title} ${NEWS[to]}.`, link(order.id), order.email);
 }
 
 /** For staff, once the money has been sent back by hand. */

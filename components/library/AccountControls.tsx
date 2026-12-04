@@ -1,10 +1,11 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
+import { setEmailUpdates, setWhatsAppUpdates } from "@/app/actions/account";
 import { setMarketingConsent, signOut } from "@/app/actions/auth";
 import { resetUploads } from "./upload-queue";
 
-export function MarketingToggle({ on }: { on: boolean }) {
+function Toggle({ on, label, save }: { on: boolean; label: string; save: (on: boolean) => Promise<unknown> }) {
   const [shown, setShown] = useOptimistic(on);
   const [, start] = useTransition();
   return (
@@ -14,15 +15,27 @@ export function MarketingToggle({ on }: { on: boolean }) {
       className={shown ? "toggle on" : "toggle"}
       role="switch"
       aria-checked={shown}
-      aria-label="Tips and offers"
+      aria-label={label}
       onClick={() =>
         start(async () => {
           setShown(!shown);
-          await setMarketingConsent(!shown);
+          await save(!shown);
         })
       }
     />
   );
+}
+
+export const MarketingToggle = ({ on }: { on: boolean }) => <Toggle on={on} label="Tips and offers" save={setMarketingConsent} />;
+export const EmailToggle = ({ on }: { on: boolean }) => <Toggle on={on} label="Email updates" save={setEmailUpdates} />;
+
+/** `phone` is empty for someone who logs in by email, so they are asked for a number first. */
+export function WhatsAppToggle({ on, phone }: { on: boolean; phone: string }) {
+  const save = (next: boolean) => {
+    const number = next && !phone ? prompt("Which WhatsApp number should we message?") : phone;
+    return number === null ? Promise.resolve() : setWhatsAppUpdates(next, number);
+  };
+  return <Toggle on={on} label="WhatsApp updates" save={save} />;
 }
 
 export function LogOut() {

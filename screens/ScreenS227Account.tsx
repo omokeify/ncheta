@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AppScreen } from "@/components/AppScreen";
-import { LogOut, MarketingToggle } from "@/components/library/AccountControls";
+import { EmailToggle, LogOut, MarketingToggle, WhatsAppToggle } from "@/components/library/AccountControls";
 import { StorageMeter } from "@/components/ds";
 import { gigabytes, type User } from "@/lib/library";
 
@@ -16,7 +16,18 @@ function Chevron() {
 }
 
 // Design: S2-27 Account
-export default function ScreenS227Account({ user, used }: { user: User; used: number }) {
+type Props = {
+  user: User;
+  used: number;
+  orders: number;
+  addresses: number;
+  unread: number;
+  email: boolean;
+  /** Null where WhatsApp messages aren't set up. */
+  whatsapp: { on: boolean; phone: string } | null;
+};
+
+export default function ScreenS227Account({ user, used, orders, addresses, unread, email, whatsapp }: Props) {
   const name = user.name || "Your account";
   return (
     <AppScreen className="s-s2-27" background="#FFFFFF" nav="Account">
@@ -36,14 +47,34 @@ export default function ScreenS227Account({ user, used }: { user: User; used: nu
           </div>
           <div className="row" style={LINE}>
             <Link href="/orders" style={{ fontWeight: 600 }}>Orders</Link>
-            <Chevron />
+            <span className="mono" style={{ color: "#5B6767" }}>{orders}</span>
+          </div>
+          <div className="row" style={LINE}>
+            <Link href="/notifications" style={{ fontWeight: 600 }}>Notifications</Link>
+            <span className="mono" style={{ color: "#5B6767" }}>{unread ? `${unread} new` : ""}</span>
+          </div>
+          <div className="row" style={LINE}>
+            <Link href="/account/login" style={{ fontWeight: 600 }}>Log-in methods</Link>
+            <span className="mono" style={{ color: "#5B6767" }}>{[user.phone && "Phone", user.email && "Email"].filter(Boolean).join(" · ")}</span>
           </div>
           <div className="row" style={LAST}>
-            <span style={{ fontWeight: 600 }}>Log in with</span>
-            <span className="mono" style={{ color: "#5B6767" }}>{user.phone ? "Phone" : "Email"}</span>
+            <Link href="/account/addresses" style={{ fontWeight: 600 }}>Addresses</Link>
+            <span className="mono" style={{ color: "#5B6767" }}>{addresses} saved</span>
           </div>
         </div>
         <div className="card" style={{ padding: "0 16px" }}>
+          {whatsapp ? (
+            <div className="row" style={LINE}>
+              <span style={{ fontWeight: 600 }}>WhatsApp updates</span>
+              <WhatsAppToggle on={whatsapp.on} phone={whatsapp.phone} />
+            </div>
+          ) : null}
+          {user.email ? (
+            <div className="row" style={LINE}>
+              <span style={{ fontWeight: 600 }}>Email updates</span>
+              <EmailToggle on={email} />
+            </div>
+          ) : null}
           <div className="row" style={LAST}>
             <span style={{ fontWeight: 600 }}>Tips &amp; offers</span>
             <MarketingToggle on={user.marketingConsent} />
@@ -59,7 +90,7 @@ export default function ScreenS227Account({ user, used }: { user: User; used: nu
             <Chevron />
           </div>
           <div className="row" style={LAST}>
-            <a href="#" data-todo style={{ fontWeight: 600, color: "#C0281C" }}>Delete account</a>
+            <Link href="/account/delete" style={{ fontWeight: 600, color: "#C0281C" }}>Delete account</Link>
           </div>
         </div>
         <LogOut />

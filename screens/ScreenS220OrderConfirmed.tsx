@@ -2,10 +2,11 @@ import Link from "next/link";
 import { AppScreen } from "@/components/AppScreen";
 import { Logo } from "@/components/Logo";
 import { BookId } from "@/components/ds";
+import { WhatsAppToggle } from "@/components/library/AccountControls";
 import type { Order } from "@/lib/shop";
 
 // Design: S2-20 Order confirmed
-export default function ScreenS220OrderConfirmed({ order, days, receipt }: { order: Order; days: string; receipt: boolean }) {
+export default function ScreenS220OrderConfirmed({ order, days, receipt, whatsapp }: { order: Order; days: string; receipt: boolean; whatsapp: { on: boolean; phone: string } | null }) {
   return (
     <AppScreen className="s-s2-20" background="#243838">
       <div className="confirmed-top">
@@ -22,6 +23,12 @@ export default function ScreenS220OrderConfirmed({ order, days, receipt }: { ord
       </div>
       <div className="confirmed-card">
         <BookId id={order.bookCode} meta="This book’s ID, for finding and reprinting it" />
+        {whatsapp ? (
+          <div className="row">
+            <span style={{ fontWeight: 600 }}>WhatsApp me updates</span>
+            <WhatsAppToggle on={whatsapp.on} phone={whatsapp.phone} />
+          </div>
+        ) : null}
         <Link className="cta" href={`/order/status?order=${order.id}`}>Track my order</Link>
         <Link href="/library" className="text-button">Back to library</Link>
       </div>

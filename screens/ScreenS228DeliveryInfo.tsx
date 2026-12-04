@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { AppScreen } from "@/components/AppScreen";
-import type { Zone } from "@/lib/shop";
+import { naira, type Zone } from "@/lib/shop";
 
 // Design: S2-28 Delivery information
 export default function ScreenS228DeliveryInfo({ zones }: { zones: Zone[] }) {
@@ -31,12 +31,12 @@ export default function ScreenS228DeliveryInfo({ zones }: { zones: Zone[] }) {
                 <br />
                 <span className="mono" style={{ color: "#5B6767", fontWeight: 400 }}>{z.days || "Time to be confirmed"}</span>
               </span>
-              <span className="mono-figure strong">At checkout</span>
+              <span className="mono-figure strong">{z.price === null ? "Not yet" : naira(z.price)}</span>
             </div>
           ))}
         </div>
         <p className="p" style={{"fontSize": "13px"} as CSSProperties}>
-          Times are working days after printing. We’ll notify you in the app when your book ships.
+          Times are working days after printing. We’ll notify you when your book ships.
         </p>
       </div>
     </AppScreen>

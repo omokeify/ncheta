@@ -5,11 +5,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { parseTarget } from "@/lib/library";
 import { BANDS, COVERS, ROLES, SIZES, STATES, STATUS, priceKey, type CoverId, type Prices, type Role, type SizeId, type Status, type Zone } from "@/lib/shop";
+import { TEMPLATES, type TemplateId } from "@/components/studio/model";
 import { UserError } from "@/lib/server/config";
 import { data } from "@/lib/server/data";
+import { sendEmail } from "@/lib/server/email";
 import { notify } from "@/lib/server/shop/notify";
 import { advance, anyOrder, clearRefund } from "@/lib/server/shop/orders";
-import { saveZones, savePrices, zones } from "@/lib/server/shop/settings";
+import { addNote } from "@/lib/server/shop/notes";
+import { hiddenTemplates, saveZones, savePrices, setTemplate, zones } from "@/lib/server/shop/settings";
 import { changeStaff, inviteStaff, recordLogin, requireStaffFor, staffFor } from "@/lib/server/shop/staff";
 
 export type AdminState = { error?: string; ok?: string; email?: string; devCode?: string };
@@ -66,7 +69,7 @@ export async function advanceOrder(_: AdminState, form: FormData) {
     await requireStaffFor("orders.update");
     const to = text(form, "to") as Status;
     await advance(text(form, "order", 20), to);
-    return `Marked as ${STATUS[to].label.toLowerCase()}. The customer has been notified in the app.`;
+    return `Marked as ${STATUS[to].label.toLowerCase()}. The customer has been notified.`;
   });
 }
 
@@ -77,8 +80,8 @@ export async function messageCustomer(_: AdminState, form: FormData) {
     const message = text(form, "message", 300);
     if (!order) throw new UserError("Order not found.", 404);
     if (!message) throw new UserError("Write the message first.");
-    await notify(order.ownerId, `About order ${order.id}`, message, `/order/status?order=${order.id}`);
-    return "Sent. It appears in their notifications in the app.";
+    await notify(order.ownerId, `About order ${order.id}`, message, `/order/status?order=${order.id}`, order.email);
+    return "Sent. It’s in their notifications, and copied to email or WhatsApp if they have those on.";
   });
 }
 
@@ -87,6 +90,34 @@ export async function markRefunded(_: AdminState, form: FormData) {
     await requireStaffFor("orders.update");
     await clearRefund(text(form, "order", 20));
     return "Recorded as refunded.";
+  });
+}
+
+/** Only the team sees these. */
+export async function noteOrder(_: AdminState, form: FormData) {
+  return run(async () => {
+    const staff = await requireStaffFor("orders.view");
+    const order = await anyOrder(text(form, "order", 20));
+    const note = text(form, "note", 500);
+    if (!order) throw new UserError("Order not found.", 404);
+    if (!note) throw new UserError("Write the note first.");
+    await addNote(order.id, staff.name, note);
+    return "Note added.";
+  });
+}
+
+/* ---------- Templates ---------- */
+
+export async function switchTemplate(_: AdminState, form: FormData) {
+  return run(async () => {
+    const staff = await requireStaffFor("pricing");
+    const id = text(form, "template", 40) as TemplateId;
+    const on = form.get("on") === "yes";
+    if (!Object.hasOwn(TEMPLATES, id)) throw new UserError("That template doesn’t exist.", 404);
+    const off = new Set(await hiddenTemplates());
+    if (!on && Object.keys(TEMPLATES).every((other) => other === id || off.has(other))) throw new UserError("Keep at least one template on.");
+    await setTemplate(id, TEMPLATES[id].name, on, staff.name);
+    return `${TEMPLATES[id].name} is ${on ? "on" : "off"}.`;
   });
 }
 
@@ -155,7 +186,17 @@ export async function invite(_: AdminState, form: FormData) {
     if (!(role in ROLES)) throw new UserError("Choose a role.");
     if (target.value === by.email) throw new UserError("Ask another owner to change your own access.");
     await inviteStaff(target.value, name, role);
-    return `${name} can now log in with ${target.value}. No invitation email is sent, so tell them.`;
+    const site = process.env.NCHETA_SITE_URL?.replace(/\/$/, "");
+    const sent = await sendEmail(
+      target.value,
+      "You’ve been added to the Ncheta team console",
+      `${by.name} added you to the Ncheta team console as ${ROLES[role]}.
+
+Log in with this email address${site ? ` at ${site}/admin/login` : ""}. We’ll send you a one-time code.
+
+If you weren’t expecting this, you can ignore this email.`,
+    );
+    return `${name} can now log in with ${target.value}. ${sent ? "We emailed them." : "The invitation email couldn’t be sent, so tell them."}`;
   });
 }
 

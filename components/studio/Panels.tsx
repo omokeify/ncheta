@@ -10,6 +10,7 @@ import {
   type Book, type Category, type CoverStyle, type LayoutId, type Page, type Photo, type Side, type TemplateId,
   CATEGORIES, COVER_STYLES, LAYOUTS, TEMPLATES, isDark, isFront, usage,
 } from "./model";
+import { useOfferedTemplates } from "./templates-off";
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; name: string; disabled?: boolean }[]; onChange: (v: T) => void; label: string }) {
   return (
@@ -99,7 +100,7 @@ export function PhotosPanel({ book, library, onFiles, onPhone, onPick, onFill }:
 
 export function TemplatesPanel({ current, coverStyle, onApply, onCoverStyle, onNewBook }: { current: TemplateId; coverStyle: CoverStyle; onApply: (id: TemplateId) => void; onCoverStyle: (s: CoverStyle) => void; onNewBook: () => void }) {
   const [category, setCategory] = useState<Category>(TEMPLATES[current].categories[0]);
-  const list = (Object.keys(TEMPLATES) as TemplateId[]).filter((id) => TEMPLATES[id].categories.includes(category));
+  const list = useOfferedTemplates(current).filter((id) => TEMPLATES[id].categories.includes(category));
   return (
     <>
       <p className="ptitle">Templates</p>

@@ -160,3 +160,26 @@ label.choice { display: flex; gap: 14px; align-items: flex-start; padding: 14px 
 @media (min-width: 720px) {
   .shelf-empty h2 { font-size: 40px; line-height: 44px; }
 }
+
+/* The way to notifications from the library. */
+.bell { position: relative; }
+.bell i { position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #FF7833; }
+
+/* The switch shows what happened; the words are only for screen readers. Errors still show. */
+.adm-form.quiet .adm-ok { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* People in a shared album. */
+.member { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.member > span:last-child { display: flex; flex-direction: column; }
+.avatar.small { width: 36px; height: 36px; font-size: 14px; flex: none; }
+.shared-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.shared-grid div { position: relative; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: #F2F4EF; }
+.shared-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shared-grid span { position: absolute; right: 6px; bottom: 4px; color: #FFFFFF; text-shadow: 0 1px 3px #000; }
+
+/* Offline: the notice over any page, and the card on the offline screen. */
+.offline-banner { position: fixed; z-index: 60; top: 8px; left: 8px; right: 8px; max-width: 480px; margin: 0 auto; padding: 12px 16px; border-radius: 12px; background: #000000; color: #FFFFFF; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; }
+.offline-banner span { color: #C3CCC6; }
+.offline-card { margin: 8px 16px 0; padding: 14px 16px; border-radius: 12px; background: #000000; color: #FFFFFF; display: flex; gap: 12px; align-items: flex-start; }
+.offline-card p { margin: 0; font-size: 14px; line-height: 20px; }
+.offline-card p + p { margin-top: 4px; color: #C3CCC6; }

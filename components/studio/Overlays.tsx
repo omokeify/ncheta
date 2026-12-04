@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Problem } from "./checks";
 import { Icon } from "./icons";
 import { type Book, type Photo, type TemplateId, CATEGORIES, TEMPLATES, pageCount, warnings } from "./model";
+import { useOfferedTemplates } from "./templates-off";
 import { PAGE_H, PAGE_W, SinglePage } from "./PageView";
 
 /** A modal dialog: the browser keeps focus inside and closes it on Escape. */
@@ -108,7 +109,8 @@ export function CheckDialog({ problems, onGo, onOrder, onClose }: { problems: Pr
 
 export function NewBookDialog({ current, keeps, onStart, onClose }: { current: TemplateId; /** Whether the open book is kept beside the new one. */ keeps: boolean; onStart: (title: string, template: TemplateId) => void; onClose: () => void }) {
   const [title, setTitle] = useState("");
-  const [template, setTemplate] = useState(current);
+  const offered = useOfferedTemplates();
+  const [template, setTemplate] = useState(offered.includes(current) ? current : offered[0]);
   return (
     <Modal label="Start a new book" className="phone-dialog new-dialog" onClose={onClose}>
       <form
@@ -129,7 +131,7 @@ export function NewBookDialog({ current, keeps, onStart, onClose }: { current: T
           <select value={template} onChange={(e) => setTemplate(e.target.value as TemplateId)}>
             {CATEGORIES.map((category) => (
               <optgroup key={category} label={category}>
-                {(Object.keys(TEMPLATES) as TemplateId[])
+                {offered
                   .filter((id) => TEMPLATES[id].categories[0] === category)
                   .map((id) => (
                     <option key={id} value={id}>

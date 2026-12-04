@@ -3,7 +3,8 @@ import "server-only";
 import { ACCEPTED, MAX_IMAGE_BYTES, MAX_THUMB_BYTES, MAX_VIDEO_BYTES, QUOTA_BYTES, type Photo } from "@/lib/library";
 import { UserError, storageReady } from "./config";
 import { forgetPhotos } from "./cards";
-import { data, type PhotoRecord } from "./data";
+import { currentUser, data, type PhotoRecord } from "./data";
+import { notify } from "./shop/notify";
 import { removeFiles, storedSize, uploadUrl } from "./storage";
 
 const STALE_MS = 24 * 3600 * 1000;
@@ -84,6 +85,17 @@ export async function finishUpload(ownerId: string, id: string) {
   if (size === null || size !== photo.bytes) throw new UserError("The file didn’t arrive in full. Try again.", 409);
   const thumb = await storedSize(ownerId, id, "thumb");
   await data().finishPhoto(ownerId, id, { bytes: size, hasThumb: thumb !== null && thumb <= MAX_THUMB_BYTES });
+  await warnWhenNearlyFull(ownerId, size).catch((error) => console.error("[ncheta]", error));
+}
+
+/** Once, as this file takes the library past 80% of its space. */
+async function warnWhenNearlyFull(ownerId: string, added: number) {
+  const used = (await data().photoRecords(ownerId)).filter((p) => p.ready).reduce((sum, p) => sum + p.bytes, 0);
+  const mark = QUOTA_BYTES * 0.8;
+  if (used < mark || used - added >= mark) return;
+  // The person uploading may be a guest of a shared album, who mustn't be sent the owner's notice.
+  const user = await currentUser();
+  await notify(ownerId, "Storage", "You’ve used 80% of your free storage.", "/account", user?.id === ownerId ? user.email : null);
 }
 
 export async function deletePhotos(ownerId: string, ids: string[]) {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Scaled } from "./Scaled";
 import { useDraft } from "./draft";
 import { StepHeader, Svg } from "./parts";
+import { useOfferedTemplates } from "@/components/studio/templates-off";
 import { PAGE_H, PAGE_W, SinglePage } from "@/components/studio/PageView";
 import { CATEGORIES, SAMPLE_PHOTOS, TEMPLATES, emptyBook, setSlot, editPage, type Category, type TemplateId } from "@/components/studio/model";
 
@@ -38,8 +39,10 @@ export function TemplatePicker() {
   const router = useRouter();
   const [draft, change] = useDraft();
   const [category, setCategory] = useState<Category | "All">("All");
-  const chosen = draft?.template ?? "classic";
-  const shown = IDS.filter((id) => category === "All" || TEMPLATES[id].categories.includes(category));
+  const offered = useOfferedTemplates();
+  // A draft may hold a template that has since been switched off.
+  const chosen = draft?.template && offered.includes(draft.template) ? draft.template : offered[0];
+  const shown = offered.filter((id) => category === "All" || TEMPLATES[id].categories.includes(category));
 
   return (
     <div className="ph" data-live>

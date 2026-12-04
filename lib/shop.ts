@@ -78,6 +78,8 @@ export type Order = {
   /** Set when money was taken for an order that was then cancelled. */
   refundDue?: boolean;
   paymentRef: string;
+  /** What the bank said about the last payment that failed. */
+  failure?: string;
 };
 
 export type Notification = { id: string; title: string; text: string; at: string; href: string; read: boolean };

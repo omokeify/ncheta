@@ -22,7 +22,7 @@ function AlbumCard({ href, name, photos }: { href: string; name: string; photos:
 }
 
 // Design: S2-06 Library — albums
-export default function ScreenS206LibraryAlbums({ photos, albums, used }: { photos: Photo[]; albums: Album[]; used: number }) {
+export default function ScreenS206LibraryAlbums({ photos, albums, used, unread }: { photos: Photo[]; albums: Album[]; used: number; unread: number }) {
   const [creating, setCreating] = useState(false);
   const router = useRouter();
 
@@ -30,11 +30,17 @@ export default function ScreenS206LibraryAlbums({ photos, albums, used }: { phot
     <AppScreen className="s-s2-06" background="#FFFFFF" nav="Library">
       <header className="row" style={{ padding: "16px 16px 8px" }}>
         <h1 className="h1" style={{ fontSize: 32 }}>Your library</h1>
+        <div style={{ display: "flex", gap: 8 }}>
+        <Link className="back bell" href="/notifications" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" /></svg>
+          {unread ? <i aria-hidden="true" /> : null}
+        </Link>
         <button type="button" className="back" aria-label="New album" onClick={() => setCreating(true)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
           </svg>
         </button>
+        </div>
       </header>
       <nav className="seg view-switch" aria-label="Library view">
         <span className="on" aria-current="page">Albums</span>

@@ -88,7 +88,7 @@ export function SetupForm({ bookId, version, pages, prices, start }: {
 
 /* ---------- Addresses ---------- */
 
-function AddressFields({ value, state, onState }: { value?: Address; state?: string; onState?: (s: string) => void }) {
+export function AddressFields({ value, state, onState }: { value?: Address; state?: string; onState?: (s: string) => void }) {
   return (
     <div className="stack">
       <label className="shop-field">Recipient’s full name<input name="name" defaultValue={value?.name} autoComplete="name" maxLength={80} required /></label>

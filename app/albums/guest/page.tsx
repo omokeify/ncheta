@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import Screen from "@/screens/ScreenS2508GuestAlbum";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Guest album view" };
-
+// The guest's view is the album's own link, /a/<code>.
 export default function Page() {
-  return <Screen />;
+  redirect("/library");
 }

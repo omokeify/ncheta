@@ -15,6 +15,8 @@ export type Item = {
   skipped?: boolean;
   error?: string;
   photoId?: string;
+  /** Where to send it: your own library unless it is going into someone else's shared album. */
+  base: string;
 };
 
 type Queue = { items: Item[]; offline: boolean };
@@ -46,7 +48,7 @@ function release(items: Item[]) {
 }
 
 /** Returns a key for each file, to pass to `uploaded`. */
-export function addFiles(files: Iterable<File>) {
+export function addFiles(files: Iterable<File>, base = "/api/uploads") {
   // A finished batch makes way for the new one.
   let items = queue.items;
   if (!isBusy(queue)) {
@@ -58,6 +60,7 @@ export function addFiles(files: Iterable<File>) {
     const drawable = type === "image/jpeg" || type === "image/png";
     return {
       key: nextKey++,
+      base,
       file,
       progress: 0,
       preview: drawable ? URL.createObjectURL(file) : null,
@@ -90,7 +93,7 @@ export function retryFailed() {
 
 export function removeFailed() {
   const failed = queue.items.filter((i) => i.status === "failed");
-  for (const i of failed) if (i.photoId) void fetch(`/api/uploads/${i.photoId}`, { method: "DELETE" }).catch(() => {});
+  for (const i of failed) if (i.photoId) void fetch(`${i.base}/${i.photoId}`, { method: "DELETE" }).catch(() => {});
   release(failed);
   set({ items: queue.items.filter((i) => i.status !== "failed") });
 }
@@ -144,7 +147,7 @@ async function save(item: Item) {
     const contentType = contentTypeOf(file.name, file.type)!;
     const [thumb, takenAt] = await Promise.all([makeThumb(file, ACCEPTED[contentType]), takenDate(file)]);
     if (!has(key)) return;
-    const ticket = await api<UploadTicket>("/api/uploads", {
+    const ticket = await api<UploadTicket>(item.base, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -163,7 +166,7 @@ async function save(item: Item) {
     // A missing thumbnail only means a plainer grid, so it never fails the upload.
     if (thumb && ticket.thumbUrl) await send(key, ticket.thumbUrl, thumb, "image/jpeg").catch(() => {});
     if (!has(key)) return;
-    await api(`/api/uploads/${ticket.id}`, { method: "POST" });
+    await api(`${item.base}/${ticket.id}`, { method: "POST" });
     patch(key, { status: "done", progress: 1 });
   } catch (error) {
     if (!has(key)) return;

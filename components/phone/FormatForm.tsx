@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { saveStudioBook } from "@/app/actions/books";
-import { SIZES } from "@/lib/shop";
+import { SIZES, naira, type SizeId } from "@/lib/shop";
 import { MAX_PAGES, MIN_PAGES, newBook, suggestedPages } from "./book";
 import { clearDraft, useDraft } from "./draft";
 import { StepHeader, Svg } from "./parts";
 
-export function FormatForm() {
+/** `from` is the lowest price of each size, or null where none is set. */
+export function FormatForm({ from }: { from: Record<SizeId, number | null> }) {
   const [draft, change] = useDraft();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -42,7 +43,7 @@ export function FormatForm() {
           <span className="radio on" />
           <div>
             <b>Medium landscape</b>
-            <p className="mono">28 × 21 cm</p>
+            <p className="mono">28 × 21 cm{from.medium ? ` · from ${naira(from.medium)}` : ""}</p>
           </div>
           <span className="ph-shape" style={{ width: 76, height: 57 }} />
         </div>

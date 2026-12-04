@@ -131,6 +131,35 @@ export const localData: Data = {
     });
   },
 
+  async sendLinkCode(userId, target) {
+    if ((await read()).users.some((u) => u.id !== userId && u[target.kind] === target.value)) {
+      throw new UserError("That already belongs to another account.", 409);
+    }
+    await localData.sendCode(target, target.kind === "email" ? "email" : "whatsapp");
+  },
+
+  async confirmLink(userId, target, code) {
+    return change((db) => {
+      const entry = db.codes[keyOf(target)];
+      if (!entry || entry.expires < Date.now() || entry.attempts >= MAX_ATTEMPTS) return false;
+      if (entry.code !== code) {
+        entry.attempts += 1;
+        return false;
+      }
+      delete db.codes[keyOf(target)];
+      const user = db.users.find((u) => u.id === userId);
+      if (!user || db.users.some((u) => u.id !== userId && u[target.kind] === target.value)) return false;
+      user[target.kind] = target.value;
+      return true;
+    });
+  },
+
+  async deleteUser(userId) {
+    await change((db) => {
+      db.users = db.users.filter((u) => u.id !== userId);
+    });
+  },
+
   async photoRecords(ownerId) {
     return (await read()).photos.filter((p) => p.ownerId === ownerId);
   },

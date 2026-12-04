@@ -22,6 +22,12 @@ export interface Data {
   currentUser(): Promise<User | null>;
   signOut(): Promise<void>;
   updateProfile(userId: string, patch: Partial<Pick<User, "name" | "marketingConsent">>): Promise<void>;
+  /** Sends a code to a number or address the signed-in person wants to add as a way to log in. */
+  sendLinkCode(userId: string, target: Target): Promise<void>;
+  /** False if the code is wrong or has expired. */
+  confirmLink(userId: string, target: Target, code: string): Promise<boolean>;
+  /** Removes the account itself. Their files and records must be cleared first. */
+  deleteUser(userId: string): Promise<void>;
 
   /** Includes uploads that have not finished (ready: false). */
   photoRecords(ownerId: string): Promise<PhotoRecord[]>;

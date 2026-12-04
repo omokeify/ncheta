@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { FONT_STYLESHEET } from "@/components/studio/assets";
 import { can } from "@/lib/shop";
 import { findPhoto } from "@/lib/server/library";
+import { notesFor } from "@/lib/server/shop/notes";
 import { anyOrder, photoIdsIn, printedByCode } from "@/lib/server/shop/orders";
 import { one, type Query } from "@/lib/server/shop/pages";
 import { requireStaff } from "@/lib/server/shop/staff";
@@ -33,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Query }) {
   return (
     <>
       <link rel="stylesheet" href={FONT_STYLESHEET} precedence="default" />
-      <Screen staff={staff} order={order} locked={locked} />
+      <Screen staff={staff} order={order} locked={locked} notes={await notesFor(order.id)} />
     </>
   );
 }

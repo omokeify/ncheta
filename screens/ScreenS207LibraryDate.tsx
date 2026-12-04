@@ -101,6 +101,7 @@ export default function ScreenS207LibraryDate({ photos, albums, album }: Props) 
         {!selecting && !album ? <AddPhotos className="cta2" /> : null}
         {!selecting && album ? (
           <>
+            <Link href={`/albums/invite?album=${album.id}`} className="cta2">Invite family</Link>
             {!photos.length ? <Link href="/library/date" className="cta">Open all photos</Link> : null}
             <button type="button" className="text-button danger" onClick={() => setSheet("delete-album")}>Delete album</button>
           </>

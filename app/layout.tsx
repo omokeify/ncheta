@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Behaviours } from "@/components/Behaviours";
+import { OfflineBanner } from "@/components/Offline";
 import "./design.css";
 import "./screens.css";
 import "./responsive.css";
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         {children}
         <Behaviours />
+        <OfflineBanner />
       </body>
     </html>
   );

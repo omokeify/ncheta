@@ -2,6 +2,7 @@
 // writes go through the service key, always limited to the signed-in owner.
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { createHash, randomInt } from "node:crypto";
 import { createClient, type User as AuthUser } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import type { User } from "@/lib/library";
@@ -85,18 +86,20 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const WAIT = "Please wait a moment before asking for another code.";
 const NOT_SENT = "We couldn’t send the code. Please try again.";
 
-/**
- * Emails the code ourselves: Supabase's own mailer allows very few messages an hour.
- * Making the code this way skips Supabase's limit, so we keep one: 30 seconds apart, 5 an hour.
- */
-async function emailCode(email: string) {
+/** Sending our own codes skips Supabase's limit, so we keep one: 30 seconds apart, 5 an hour. */
+async function allowSend(key: string) {
   const now = Date.now();
-  const allowed = await store().update<{ sent: number[] }>("codes", email, (current) => {
+  const allowed = await store().update<{ sent: number[] }>("codes", key, (current) => {
     const sent = (current?.sent ?? []).filter((at) => now - at < 3600_000);
     if (sent.length >= 5 || now - (sent[sent.length - 1] ?? 0) < 30_000) return null;
     return { sent: [...sent, now] };
   });
   if (!allowed) throw new UserError(WAIT, 429);
+}
+
+/** Emails the code ourselves: Supabase's own mailer allows very few messages an hour. */
+async function emailCode(email: string) {
+  await allowSend(email);
   const { data, error } = await admin().auth.admin.generateLink({ type: "magiclink", email });
   if (error) {
     console.error("[ncheta] could not make a code:", error.message);
@@ -106,6 +109,52 @@ async function emailCode(email: string) {
 
 If you didn’t ask for it, you can ignore this email.`;
   if (!(await sendEmail(email, "Your Ncheta log-in code", text))) throw new UserError(NOT_SENT, 502);
+}
+
+/* Adding an email to an account. Supabase can't make this code for someone who has no email yet, so we do. */
+
+type LinkCode = { email: string; hash: string; expires: number; tries: number };
+
+const hashCode = (userId: string, code: string) => createHash("sha256").update(`${userId}:${code}`).digest("hex");
+
+// Only for adding: replacing an address this way would skip any check with the old one.
+async function refuseSecondEmail(userId: string) {
+  const { data, error } = await admin().auth.admin.getUserById(userId);
+  if (error) throw new Error(`Supabase: ${error.message}`);
+  if (data.user.email) throw new UserError("This account already has an email.", 409);
+}
+
+async function emailLinkCode(userId: string, email: string) {
+  await refuseSecondEmail(userId);
+  // Counted for the person as well as the address, so one account can't mail lots of strangers.
+  await allowSend(`user:${userId}`);
+  await allowSend(email);
+  const code = String(randomInt(1_000_000)).padStart(6, "0");
+  await store().update<LinkCode>("codes", `link:${userId}`, () => ({ email, hash: hashCode(userId, code), expires: Date.now() + 600_000, tries: 0 }), userId);
+  const text = `Your code to add this email to your Ncheta account is ${code}
+
+It works for 10 minutes. If you didn’t ask for it, you can ignore this email.`;
+  if (!(await sendEmail(email, "Add this email to your Ncheta account", text))) throw new UserError(NOT_SENT, 502);
+}
+
+async function confirmEmailLink(userId: string, email: string, code: string) {
+  let right = false;
+  await store().update<LinkCode>("codes", `link:${userId}`, (current) => {
+    right = false;
+    if (!current || current.email !== email || current.expires < Date.now() || current.tries >= 5) return null;
+    right = current.hash === hashCode(userId, code);
+    // A right code is used up; a wrong one counts against the five tries.
+    return right ? { ...current, expires: 0 } : { ...current, tries: current.tries + 1 };
+  });
+  if (!right) return false;
+  await refuseSecondEmail(userId);
+  const { error } = await admin().auth.admin.updateUserById(userId, { email, email_confirm: true });
+  if (error) {
+    console.error("[ncheta] could not add the email:", error.message);
+    // Supabase doesn’t say why. Naming the usual reason is safe: they have shown the address is theirs.
+    throw new UserError("We couldn’t add that email. It may already belong to another account.", 409);
+  }
+  return true;
 }
 
 export const supabaseData: Data = {
@@ -151,8 +200,34 @@ export const supabaseData: Data = {
     }));
   },
 
-  // Photos are read with the service key, limited to the owner asked for. People who were given a
-  // link (a book's code or a card) have no row-level access of their own.
+  // Email codes go through Resend. Without it, and for phone numbers, Supabase sends them itself.
+  async sendLinkCode(userId, target) {
+    if (target.kind === "email" && emailReady) return emailLinkCode(userId, target.value);
+    const db = await sessionClient();
+    const { error } = await db.auth.updateUser(target.kind === "email" ? { email: target.value } : { phone: target.value });
+    if (error) {
+      console.error("[ncheta] could not send code:", error.message);
+      throw new UserError(error.status === 429 ? WAIT : error.status === 422 ? "That may already belong to another account." : NOT_SENT, error.status ?? 502);
+    }
+  },
+
+  async confirmLink(userId, target, code) {
+    if (target.kind === "email" && emailReady) return confirmEmailLink(userId, target.value, code);
+    const db = await sessionClient();
+    const { error } = await db.auth.verifyOtp(
+      target.kind === "email" ? { email: target.value, token: code, type: "email_change" } : { phone: target.value, token: code, type: "phone_change" },
+    );
+    return !error;
+  },
+
+  // Their rows in the other tables go with them (see the migrations).
+  async deleteUser(userId) {
+    const { error } = await admin().auth.admin.deleteUser(userId);
+    if (error) throw new Error(`Supabase: ${error.message}`);
+  },
+
+  // Photos and albums are read with the service key, limited to the owner asked for. People who were
+  // given a link (a book's code, a card, a shared album) have no row-level access of their own.
   async photoRecords(ownerId) {
     const db = admin();
     const rows = await allRows<PhotoRow>((from, to) => db.from("photos").select("*").eq("owner_id", ownerId).order("id").range(from, to));
@@ -183,11 +258,15 @@ export const supabaseData: Data = {
   },
 
   async albums(ownerId) {
-    const db = await sessionClient();
+    const db = admin();
     const rows = await allRows<{ id: string; name: string; created_at: string }>((from, to) =>
       db.from("albums").select("id, name, created_at").eq("owner_id", ownerId).order("created_at").range(from, to));
-    const links = await allRows<{ album_id: string; photo_id: string }>((from, to) =>
-      db.from("album_photos").select("album_id, photo_id").order("album_id").order("photo_id").range(from, to));
+    // Row-level security doesn't narrow this key, so ask only for these albums.
+    const links: { album_id: string; photo_id: string }[] = [];
+    for (const batch of batches(rows.map((a) => a.id))) {
+      links.push(...(await allRows<{ album_id: string; photo_id: string }>((from, to) =>
+        db.from("album_photos").select("album_id, photo_id").in("album_id", batch).order("album_id").order("photo_id").range(from, to))));
+    }
     return rows.map((a) => ({
       id: a.id,
       name: a.name,

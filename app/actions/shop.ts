@@ -1,13 +1,13 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { parseTarget } from "@/lib/library";
-import { METHODS, STATES, parseBookCode, type Address, type CoverId, type Method, type SizeId } from "@/lib/shop";
+import { METHODS, parseBookCode, type CoverId, type Method, type SizeId } from "@/lib/shop";
 import { UserError, localAllowed, supabaseConfig } from "@/lib/server/config";
 import { requireApiUser } from "@/lib/server/data";
+import { readAddress } from "@/lib/server/shop/address-form";
 import { clearCart, readCart, writeCart } from "@/lib/server/shop/cart";
 import { markAllRead } from "@/lib/server/shop/notify";
 import * as orders from "@/lib/server/shop/orders";
@@ -29,19 +29,6 @@ async function siteUrl() {
   const list = await headers();
   const host = list.get("x-forwarded-host") ?? list.get("host");
   return `${list.get("x-forwarded-proto") ?? "http"}://${host}`;
-}
-
-function readAddress(form: FormData): Address {
-  const phone = parseTarget("phone", text(form, "phone", 30));
-  const address = {
-    id: randomUUID(), label: text(form, "label", 30) || "Home", name: text(form, "name", 80), phone: phone?.value ?? "",
-    line: text(form, "line", 160), city: text(form, "city", 60), state: text(form, "state", 30),
-  };
-  if (!address.name) throw new UserError("Who should the courier ask for?");
-  if (!phone) throw new UserError("Enter a phone number the courier can call.");
-  if (!address.line || !address.city) throw new UserError("Enter the street address and town.");
-  if (!STATES.includes(address.state)) throw new UserError("Choose a state.");
-  return address;
 }
 
 /* ---------- Checkout ---------- */

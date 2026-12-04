@@ -3,7 +3,7 @@ import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Order } from "@/lib/shop";
 import { UserError, localAllowed, supabaseConfig } from "../config";
-import { anyOrder, markPaid, rememberReference } from "./orders";
+import { anyOrder, markPaid, rememberFailure, rememberReference } from "./orders";
 
 const secret = process.env.PAYSTACK_SECRET_KEY || null;
 
@@ -53,6 +53,7 @@ export async function confirmPayment(reference: string) {
   const order = await anyOrder(orderOf(reference));
   if (!order) return false;
   const data = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`);
+  if (data.status === "failed" && data.gateway_response) await rememberFailure(order.id, String(data.gateway_response));
   if (data.status !== "success" || data.currency !== "NGN" || data.amount < order.total * 100) return false;
   await markPaid(order.id, reference);
   return true;

@@ -45,6 +45,19 @@ export async function saveZones(values: Zone[], by: string) {
   await record(by, "Delivery zones updated");
 }
 
+/** Book templates the team has switched off. New books can't be started with them. */
+export async function hiddenTemplates(): Promise<string[]> {
+  return (await store().get<{ values: string[] }>("settings", "templates"))?.values ?? [];
+}
+
+export async function setTemplate(id: string, name: string, on: boolean, by: string) {
+  await store().update<{ values: string[] }>("settings", "templates", (current) => {
+    const off = (current?.values ?? []).filter((v) => v !== id);
+    return { values: on ? off : [...off, id] };
+  });
+  await record(by, `Template “${name}” switched ${on ? "on" : "off"}`);
+}
+
 export async function history() {
   return (await store().list<Change>("history")).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
 }
