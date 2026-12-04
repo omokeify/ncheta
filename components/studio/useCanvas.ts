@@ -68,7 +68,10 @@ export function useCanvas({ book, index, commit, shown }: { book: Book; index: n
     setTyping(false);
   }
 
+  const locked = (side: Side, id: string) => !!book.spreads[index].pages[side].items?.find((i) => i.key === id)?.locked;
+
   function type(side: Side, id: string) {
+    if (locked(side, id)) return pick(side, id);
     if (!(same(side, id) && typing)) session.current += 1;
     setPicked({ side, id });
     setTyping(true);
@@ -80,7 +83,10 @@ export function useCanvas({ book, index, commit, shown }: { book: Book; index: n
   function press(side: Side, id: string, event: PointerEvent<HTMLElement>, onPick: () => void) {
     if (event.button !== 0) return;
     event.stopPropagation();
-    pressed.current = { x: event.clientX, y: event.clientY, already: same(side, id) };
+    // A locked item stays put, so a drag would end off it and count as a click on the page,
+    // dropping the selection and its Unlock button. Holding the pointer keeps the click here.
+    if (locked(side, id)) event.currentTarget.setPointerCapture(event.pointerId);
+    pressed.current ={ x: event.clientX, y: event.clientY, already: same(side, id) };
     if (same(side, id)) return;
     const native = event.nativeEvent;
     const ready = id === "spine" ? undefined : moveable.current?.waitToChangeTarget();
@@ -99,7 +105,7 @@ export function useCanvas({ book, index, commit, shown }: { book: Book; index: n
   function click(side: Side, id: string, event: MouseEvent<HTMLElement>) {
     const words = id === "spine" || (isRole(id) ? id !== "qr" : holdsWords(book.spreads[index].pages[side].items?.find((i) => i.key === id)));
     const still = Math.hypot(event.clientX - pressed.current.x, event.clientY - pressed.current.y) < 5;
-    if (!words || !still || (same(side, id) && typing) || (!pressed.current.already && id !== "spine")) return;
+    if (!words || locked(side, id) || !still || (same(side, id) && typing) || (!pressed.current.already && id !== "spine")) return;
     const el = event.currentTarget;
     const { clientX, clientY } = event;
     flushSync(() => type(side, id));
@@ -132,7 +138,7 @@ export function useCanvas({ book, index, commit, shown }: { book: Book; index: n
   }
 
   function remove() {
-    if (!picked) return;
+    if (!picked || item?.locked) return;
     const { side, id } = picked;
     if (id === "title" || id === "kicker" || id === "spine") commit("Cleared cover text", (b) => ({ ...b, [id]: "" }));
     else if (id === "caption") onSide("Removed text", side, (p) => ({ ...p, caption: null }));
@@ -143,9 +149,39 @@ export function useCanvas({ book, index, commit, shown }: { book: Book; index: n
 
   function duplicate() {
     if (!picked || !item) return;
-    const copy = { ...structuredClone(item), key: newId(), x: item.x + 10, y: item.y + 10 };
+    const copy = { ...structuredClone(item), key: newId(), x: item.x + 10, y: item.y + 10, locked: undefined };
     onSide("Duplicated an item", picked.side, (p) => ({ ...p, items: [...(p.items ?? []), copy] }));
     pick(picked.side, copy.key);
+  }
+
+  /* ---------- Copy and paste ---------- */
+
+  const clipboard = useRef<Item | null>(null);
+
+  function copy() {
+    if (!item) return false;
+    clipboard.current = structuredClone(item);
+    return true;
+  }
+
+  /** Puts the copied item on a page, where it was, stepping aside from anything already there. */
+  function paste(side: Side) {
+    const from = clipboard.current;
+    if (!from) return;
+    const there = book.spreads[index].pages[side].items ?? [];
+    const next: Item = { ...structuredClone(from), key: newId(), locked: undefined };
+    while (there.some((i) => i.x === next.x && i.y === next.y)) {
+      next.x += 10;
+      next.y += 10;
+    }
+    onSide("Pasted an item", side, (p) => ({ ...p, items: [...(p.items ?? []), next] }));
+    pick(side, next.key);
+  }
+
+  function setLocked(value: boolean) {
+    if (!picked || !item) return;
+    setTyping(false);
+    changeItem(picked.side, item.key, { locked: value || undefined }, undefined, value ? "Locked an item" : "Unlocked an item");
   }
 
   /** Puts another element where the picked one is, at about its size and angle. */
@@ -186,7 +222,7 @@ export function useCanvas({ book, index, commit, shown }: { book: Book; index: n
     : { w: 0, h: 0, ...(role ? (page?.moves?.[role] ?? { x: 0, y: 0, turn: 0 }) : { x: 0, y: 0, turn: 0 }) };
 
   function place(next: Box, merge?: string) {
-    if (!picked) return;
+    if (!picked || item?.locked) return;
     if (item) changeItem(picked.side, item.key, next, merge, "Moved an item");
     else if (role) onSide("Moved", picked.side, (p) => ({ ...p, moves: { ...p.moves, [role]: { x: next.x, y: next.y, turn: next.turn } } }), merge && `${merge}-${role}`);
   }
@@ -235,7 +271,7 @@ export function useCanvas({ book, index, commit, shown }: { book: Book; index: n
 
   return {
     picked, typing, target, busy, setBusy, placing, board, bar, moveable, item, role, isText, box, style, font,
-    movedRole, swap, clear, pick, type, press, click, write, stopTyping: () => setTyping(false), add, changeItem, remove, duplicate, layer, place, reset, setStyle, setFont, styleAll,
+    movedRole, swap, copy, paste, setLocked, clear, pick, type, press, click, write, stopTyping: () => setTyping(false), add, changeItem, remove, duplicate, layer, place, reset, setStyle, setFont, styleAll,
     scrolled: () => setScrolled((n) => n + 1),
   };
 }

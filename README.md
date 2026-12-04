@@ -36,6 +36,12 @@ library is stand-in stock photos, and the QR codes and book ID on pages are plac
 Adding photos from a phone, print files and the order total are not connected. The code is in
 `components/studio/`.
 
+Elements can be clicked or dragged onto a page. A picked item can be copied and pasted (Ctrl+C,
+Ctrl+V, across pages), lined up with the page, and locked. “Guides” shows where words are safe from
+trimming and the fold, and “Check book” (also run on Order) lists empty photo spaces, photos that may
+print blurry, leftover cover placeholders and words or codes too near an edge. The margins are guesses
+until the printer gives theirs: change `SAFE` and `FOLD` in `components/studio/checks.ts`.
+
 Open-source material: stickers are Microsoft's Fluent Emoji (MIT, `public/stickers/LICENSE.txt`),
 fonts are from Google Fonts (SIL Open Font License), and the background patterns, shapes and lines are our own.
 

@@ -30,6 +30,10 @@ const PATHS = {
   alignCenter: "M4 6h16M7 10h10M4 14h16M7 18h10",
   alignRight: "M4 6h16M10 10h10M4 14h16M10 18h10",
   reset: "M4 12a8 8 0 1 1 3 6.2M4 19v-5h5",
+  lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  unlock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 6.8-1.2",
+  position: "M4 4v16M8 7h11v4H8zM8 14h7v4H8z",
+  guides: "M4 4h16v16H4zM8 8h2M14 8h2M8 16h2M14 16h2M8 11v2M16 11v2",
 };
 
 export type IconName = keyof typeof PATHS;

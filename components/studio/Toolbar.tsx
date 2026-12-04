@@ -32,7 +32,45 @@ export type ToolbarProps = {
   onDuplicate?: () => void;
   onReset?: () => void;
   onDelete?: () => void;
+  /** Lines the picked item up with the page. */
+  onAlign?: (to: AlignTo) => void;
+  locked?: boolean;
+  onLock?: (locked: boolean) => void;
 };
+
+export type AlignTo = "left" | "centre" | "right" | "top" | "middle" | "bottom";
+
+const POSITIONS: { to: AlignTo; name: string }[] = [
+  { to: "left", name: "Left" },
+  { to: "centre", name: "Centre" },
+  { to: "right", name: "Right" },
+  { to: "top", name: "Top" },
+  { to: "middle", name: "Middle" },
+  { to: "bottom", name: "Bottom" },
+];
+
+function Position({ onAlign }: { onAlign: (to: AlignTo) => void }) {
+  const { open, setOpen, ref } = usePopover();
+  return (
+    <span className="ft-colour" ref={ref}>
+      <button type="button" className="ft" title="Position on page" aria-label="Position on page" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="position" size={18} />
+      </button>
+      {open ? (
+        <span className="ft-pop ft-positions">
+          <b>Position on page</b>
+          <span className="ft-align">
+            {POSITIONS.map((p) => (
+              <button key={p.to} type="button" className="schip" onClick={() => onAlign(p.to)}>
+                {p.name}
+              </button>
+            ))}
+          </span>
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 function Tool({ icon, name, onClick, pressed, danger }: { icon: IconName; name: string; onClick: () => void; pressed?: boolean; danger?: boolean }) {
   return (
@@ -129,9 +167,20 @@ function StickerColours({ name, colours, onColours }: NonNullable<ToolbarProps["
   );
 }
 
-export function Toolbar({ ref, style, text, colours, sticker, opacity, onReplace, onForward, onBackward, onDuplicate, onReset, onDelete }: ToolbarProps) {
+export function Toolbar({ ref, style, text, colours, sticker, opacity, onReplace, onForward, onBackward, onDuplicate, onReset, onDelete, onAlign, locked, onLock }: ToolbarProps) {
   const points = text ? Math.round(text.units * POINTS_PER_UNIT) : 0;
   const sizes = SIZES.includes(points) ? SIZES : [...SIZES, points].sort((a, b) => a - b);
+  // A locked item offers only to be unlocked or copied.
+  if (locked)
+    return (
+      <div ref={ref} className="floatbar" role="toolbar" aria-label="Edit selection" style={style}>
+        <button type="button" className="ft all" onClick={() => onLock?.(false)}>
+          <Icon name="lock" size={18} />
+          Unlock
+        </button>
+        {onDuplicate ? <Tool icon="duplicate" name="Duplicate" onClick={onDuplicate} /> : null}
+      </div>
+    );
   return (
     <div
       ref={ref}
@@ -198,6 +247,8 @@ export function Toolbar({ ref, style, text, colours, sticker, opacity, onReplace
       {onForward ? <Tool icon="forward" name="Bring forward" onClick={onForward} /> : null}
       {onBackward ? <Tool icon="backward" name="Send backward" onClick={onBackward} /> : null}
       {onDuplicate ? <Tool icon="duplicate" name="Duplicate" onClick={onDuplicate} /> : null}
+      {onAlign ? <Position onAlign={onAlign} /> : null}
+      {onLock ? <Tool icon="unlock" name="Lock" onClick={() => onLock(true)} /> : null}
       {onReset ? <Tool icon="reset" name="Put back where the design had it" onClick={onReset} /> : null}
       {onDelete ? <Tool icon="trash" name="Delete" danger onClick={onDelete} /> : null}
       {text?.onAll ? (

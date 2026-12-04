@@ -206,10 +206,33 @@
 .studio .add-subheading { font-size: 16px !important; font-weight: 700 !important; }
 .studio .add-body { font-size: 13px !important; }
 
+/* Print safety guides, over the pages while editing */
+.studio .guides { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+.studio .guides span { position: absolute; box-sizing: border-box; }
+/* Two colours, so that the line shows on light and dark pages alike. */
+.studio .guides .safe { border: 1px dashed #FF2E93; box-shadow: 0 0 0 .5px rgba(255,255,255,.7); }
+.studio .guides .gutter { top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgba(255,46,147,.22) 0 3px, rgba(255,255,255,.22) 3px 6px); }
+.studio .ppage .obj.locked { cursor: default; }
+.studio .ft.all svg { margin-right: 6px; }
+.studio .ft-positions { width: 220px; }
+.studio .ft-align { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+/* The check before ordering */
+.check-dialog .inner { flex-direction: column; gap: 14px; }
+.check-dialog .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.check-list { margin: 0; padding: 0; max-height: min(360px, 50vh); overflow-y: auto; list-style: none; }
+.check-list button { width: 100%; display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; align-items: baseline; padding: 10px 8px; border: 0; border-bottom: 1px solid #D9DDD6; background: none; text-align: left; font-size: 14px; }
+.check-list button:hover { background: #F2F4EF; }
+.check-list i { font-style: normal; font-weight: 700; text-decoration: underline; }
+.check-dialog .actions { display: flex; justify-content: flex-end; gap: 10px; }
+.check-dialog .actions button { height: 44px; padding: 0 20px; font-weight: 700; }
+.check-dialog .actions .cta { color: #B2FA63; border: 0; }
+
 /* ---------- Bottom strip ---------- */
 .studio .strip { height: 150px; flex: none; display: flex; flex-direction: column; background: #fff; border-top: 1px solid #D9DDD6; }
 .studio .sbar { height: 44px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid #D9DDD6; font-size: 13px; font-weight: 600; }
 .studio .where { min-width: 64px; text-align: center; }
+.studio .sbar button { white-space: nowrap; }
 .studio .zoom { display: flex; align-items: center; color: #3D4A4A; }
 .studio .sbody { flex: 1; min-height: 0; display: flex; align-items: center; gap: 14px; padding: 0 16px; }
 .studio .filmstrip { flex: 1; min-width: 0; display: flex; gap: 14px; padding: 6px 4px; overflow-x: auto; }
@@ -275,7 +298,9 @@
 .ppage.bleed .pfoot { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 2; }
 .ppage.bleed .caption { padding: 4px 8px; background: rgba(0,0,0,.55); color: #fff; }
 .ppage.shape-arch .pslot { border-radius: 999px 999px 0 0; }
-.ppage.shape-circle .pslot { border-radius: 50%; aspect-ratio: 1; height: 100%; justify-self: center; }
+/* Each circle is as large as fits both ways: its own column’s width and the page’s height. */
+.ppage.shape-circle .pgrid { container-type: size; }
+.ppage.shape-circle .pslot { border-radius: 50%; aspect-ratio: 1; width: min(100%, 100cqh); place-self: center; }
 .ppage.shape-polaroid .pslot { border: 8px solid var(--mount, #fff); border-bottom-width: 30px; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
 .ppage.shape-polaroid .pslot:nth-child(odd) { rotate: -2deg; }
 .ppage.shape-polaroid .pslot:nth-child(even) { rotate: 2deg; }
@@ -430,6 +455,12 @@
   .studio .panel { width: 272px; padding: 16px; }
   .studio .tbi { font-size: 10px; }
   .studio .heading p { max-width: 260px; }
+  .studio .sbar { gap: 4px; padding: 0 8px; }
+  .studio .sbar .mini { padding: 0 8px; }
+  /* Words alone, so that the zoom buttons still fit at 1024. */
+  .studio .sbar .mini svg { display: none; }
+  /* The bar for words is long: a shorter font list keeps it clear of the panel. */
+  .studio .floatbar select[aria-label="Font"] { width: 132px; }
 }
 @media (max-width: 1023px) {
   .studio-wide { display: none; }

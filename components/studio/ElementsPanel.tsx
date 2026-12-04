@@ -65,11 +65,30 @@ const CATEGORY_TILES: { id: CategoryId | "grids" | "qr"; name: string; colour: s
   { id: "qr", name: "QR code", colour: "#5A3A28", art: <Icon name="qr" size={30} /> },
 ];
 
-function Tiles({ items, onAdd, className = "el-grid" }: { items: Element[]; onAdd: (element: Element) => void; className?: string }) {
+/** What a tile dragged onto a page carries. */
+export const ELEMENT_DRAG = "text/nc-element";
+
+type Use = (element: Element) => void;
+
+function Tiles({ items, onAdd, onUsed, className = "el-grid" }: { items: Element[]; onAdd: Use; onUsed: Use; className?: string }) {
   return (
     <div className={className}>
       {items.map((e) => (
-        <button key={e.id} type="button" className="el" title={e.name} aria-label={`Add ${e.name}`} onClick={() => onAdd(e)}>
+        <button
+          key={e.id}
+          type="button"
+          className="el"
+          title={e.name}
+          aria-label={`Add ${e.name}`}
+          onClick={() => onAdd(e)}
+          draggable
+          onDragStart={(event) => {
+            event.dataTransfer.setData(ELEMENT_DRAG, e.id);
+            event.dataTransfer.effectAllowed = "copy";
+          }}
+          // Only a drag that landed somewhere counts as having used it.
+          onDragEnd={(event) => event.dataTransfer.dropEffect !== "none" && onUsed(e)}
+        >
           <Art element={e} />
         </button>
       ))}
@@ -77,7 +96,7 @@ function Tiles({ items, onAdd, className = "el-grid" }: { items: Element[]; onAd
   );
 }
 
-function Row({ title, items, onAdd }: { title: string; items: Element[]; onAdd: (element: Element) => void }) {
+function Row({ title, items, onAdd, onUsed }: { title: string; items: Element[]; onAdd: Use; onUsed: Use }) {
   const [all, setAll] = useState(false);
   return (
     <section>
@@ -89,7 +108,7 @@ function Row({ title, items, onAdd }: { title: string; items: Element[]; onAdd: 
           </button>
         ) : null}
       </div>
-      <Tiles className="el-grid four" items={all ? items : items.slice(0, 4)} onAdd={onAdd} />
+      <Tiles className="el-grid four" items={all ? items : items.slice(0, 4)} onAdd={onAdd} onUsed={onUsed} />
     </section>
   );
 }
@@ -113,6 +132,11 @@ export function ElementsPanel({ page, occasion, onAdd, onGraphic, onGrids, onCan
   const [recent, setRecent] = useState(readRecent);
 
   function add(element: Element) {
+    remember(element);
+    onAdd(element);
+  }
+
+  function remember(element: Element) {
     const next = [element.id, ...recent.filter((id) => id !== element.id)].slice(0, 16);
     setRecent(next);
     try {
@@ -120,7 +144,6 @@ export function ElementsPanel({ page, occasion, onAdd, onGraphic, onGrids, onCan
     } catch {
       // Recently used is a convenience; a full or blocked store only loses that.
     }
-    onAdd(element);
   }
 
   const found = query.trim() ? findElements(query) : null;
@@ -128,13 +151,13 @@ export function ElementsPanel({ page, occasion, onAdd, onGraphic, onGrids, onCan
 
   function body() {
     if (found)
-      return found.length ? <Tiles items={found} onAdd={add} /> : <p className="hint">Nothing matches “{query.trim()}”. Try “heart”, “flower”, “line” or “frame”.</p>;
+      return found.length ? <Tiles items={found} onAdd={add} onUsed={remember} /> : <p className="hint">Nothing matches “{query.trim()}”. Try “heart”, “flower”, “line” or “frame”.</p>;
 
     if (!category)
       return (
         <>
-          {used.length ? <Row title="Recently used" items={used} onAdd={add} /> : null}
-          <Row title="Recommended for you" items={suggested(occasion)} onAdd={add} />
+          {used.length ? <Row title="Recently used" items={used} onAdd={add} onUsed={remember} /> : null}
+          <Row title="Recommended for you" items={suggested(occasion)} onAdd={add} onUsed={remember} />
           <section>
             <h3 className="el-title">Browse categories</h3>
             <div className="el-cats">
@@ -156,21 +179,21 @@ export function ElementsPanel({ page, occasion, onAdd, onGraphic, onGrids, onCan
           <Icon name="back" size={18} />
           {name}
         </button>
-        {category === "shapes" ? <Tiles items={SHAPE_ELEMENTS} onAdd={add} /> : null}
-        {category === "lines" ? <Tiles className="el-grid two-up" items={LINE_ELEMENTS} onAdd={add} /> : null}
+        {category === "shapes" ? <Tiles items={SHAPE_ELEMENTS} onAdd={add} onUsed={remember} /> : null}
+        {category === "lines" ? <Tiles className="el-grid two-up" items={LINE_ELEMENTS} onAdd={add} onUsed={remember} /> : null}
         {category === "words" ? (
           <>
             <p className="hint">Add the words, then click them twice on the page to change them.</p>
-            <Tiles className="el-grid two-up" items={WORD_ELEMENTS} onAdd={add} />
+            <Tiles className="el-grid two-up" items={WORD_ELEMENTS} onAdd={add} onUsed={remember} />
           </>
         ) : null}
         {category === "frames" ? (
           <>
             <p className="hint">Add a frame, then drag a photo into it.</p>
             <h3 className="el-title">Borders</h3>
-            <Tiles items={EDGE_ELEMENTS} onAdd={add} />
+            <Tiles items={EDGE_ELEMENTS} onAdd={add} onUsed={remember} />
             <h3 className="el-title">Shapes</h3>
-            <Tiles items={FRAME_ELEMENTS} onAdd={add} />
+            <Tiles items={FRAME_ELEMENTS} onAdd={add} onUsed={remember} />
           </>
         ) : null}
         {category === "stickers" ? (
@@ -182,7 +205,7 @@ export function ElementsPanel({ page, occasion, onAdd, onGraphic, onGrids, onCan
                 </button>
               ))}
             </div>
-            <Tiles items={STICKER_ELEMENTS.filter((e) => e.words.endsWith(group.toLowerCase()))} onAdd={add} />
+            <Tiles items={STICKER_ELEMENTS.filter((e) => e.words.endsWith(group.toLowerCase()))} onAdd={add} onUsed={remember} />
           </>
         ) : null}
         {category === "marks" ? (

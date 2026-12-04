@@ -70,6 +70,8 @@ function caretToEnd(el: HTMLElement) {
 }
 
 type WordsProps = {
+  /** A locked item’s words are neither moved nor typed into. */
+  locked?: boolean;
   side: Side;
   id: string;
   value: string;
@@ -95,7 +97,7 @@ export function Words(props: WordsProps) {
   return <Field {...props} editing={editing} />;
 }
 
-function Field({ side, id, value, className, style, editing, placeholder, label, max, lines }: WordsProps & { editing: ObjectEditing }) {
+function Field({ side, id, value, className, style, editing, placeholder, label, max, lines, locked }: WordsProps & { editing: ObjectEditing }) {
   const ref = useRef<HTMLDivElement>(null);
   const picked = editing.picked?.side === side && editing.picked.id === id;
   const typing = picked && editing.typing;
@@ -143,7 +145,7 @@ function Field({ side, id, value, className, style, editing, placeholder, label,
   return (
     <div
       ref={ref}
-      className={`${className} obj words-obj${picked ? " picked" : ""}${typing ? " typing" : ""}`}
+      className={`${className} obj words-obj${picked ? " picked" : ""}${typing ? " typing" : ""}${locked ? " locked" : ""}`}
       style={style}
       data-obj={`${side}:${id}`}
       data-placeholder={placeholder}
@@ -291,6 +293,7 @@ export function Items({ page, side, photos, crops, editing, bookUrl }: { page: P
           className={word ? "item item-text mark-word" : "item item-text"}
           style={{ ...box, ...(word ? { borderColor: item.fill, background: item.back } : {}), ...lettering(item.style, word ? 14 : 12) }}
           editing={editing}
+          locked={item.locked}
           placeholder="Enter text"
           label={word ? "Occasion word" : "Text box"}
           max={word ? 24 : 600}
@@ -315,7 +318,7 @@ export function Items({ page, side, photos, crops, editing, bookUrl }: { page: P
     return (
       <span
         key={item.key}
-        className={`${cls} obj${picked ? " picked" : ""}${takesPhoto && !item.photo ? " blank" : ""}`}
+        className={`${cls} obj${picked ? " picked" : ""}${takesPhoto && !item.photo ? " blank" : ""}${item.locked ? " locked" : ""}`}
         style={box}
         data-obj={`${side}:${item.key}`}
         role="button"

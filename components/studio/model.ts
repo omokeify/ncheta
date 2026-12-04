@@ -80,6 +80,8 @@ export type Item = {
   name?: string;
   /** A photo box’s border, such as a Polaroid edge. */
   edge?: string;
+  /** Held where it is: it cannot be moved, changed or deleted until unlocked. */
+  locked?: boolean;
 };
 
 type Sticker = { key: string; name: string; x: number; y: number; size: number; turn: number };

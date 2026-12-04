@@ -3,6 +3,7 @@
 // Add from phone (D-06) and the page-turning preview (D-07).
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { Problem } from "./checks";
 import { Icon } from "./icons";
 import { type Book, type Photo, type TemplateId, CATEGORIES, TEMPLATES, pageCount, warnings } from "./model";
 import { PAGE_H, PAGE_W, SinglePage } from "./PageView";
@@ -57,6 +58,48 @@ export function PhoneDialog({ onClose }: { onClose: () => void }) {
             <i />
             Phone upload isn’t connected yet. Use “Computer” for now.
           </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** What to look at before ordering, page by page. */
+export function CheckDialog({ problems, onGo, onOrder, onClose }: { problems: Problem[]; onGo: (problem: Problem) => void; /** Set when the check stood in the way of ordering. */ onOrder?: () => void; onClose: () => void }) {
+  const where = ({ spread, side }: Problem) => (spread === 0 ? (side === 0 ? "Back cover" : "Front cover") : `Page ${spread * 2 - 1 + side}`);
+  return (
+    <Modal label="Check your book" className="phone-dialog check-dialog" onClose={onClose}>
+      <div className="inner steps-col">
+        <div className="row">
+          <h2 className="h2">{problems.length ? "Check these before you order" : "Nothing to fix"}</h2>
+          <button type="button" className="bare" aria-label="Close" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </div>
+        {problems.length ? (
+          <ul className="check-list">
+            {problems.map((p) => (
+              <li key={`${p.spread}-${p.side}-${p.text}`}>
+                <button type="button" onClick={() => onGo(p)}>
+                  <b>{where(p)}</b>
+                  <span>{p.text}</span>
+                  <i>Show</i>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="p">No empty spaces, blurry photos, placeholder words or words near an edge were found. Read your book through in Preview too: spelling and names are not checked.</p>
+        )}
+        <div className="actions">
+          <button type="button" className="cta2" onClick={onClose}>
+            Keep editing
+          </button>
+          {onOrder ? (
+            <button type="button" className="cta" onClick={onOrder}>
+              Order anyway
+            </button>
+          ) : null}
         </div>
       </div>
     </Modal>

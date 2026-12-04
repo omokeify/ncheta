@@ -7,20 +7,21 @@ import { useRouter } from "next/navigation";
 import { saveStudioBook } from "@/app/actions/books";
 import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
+import { type Problem, FOLD, SAFE, checkBook, extent } from "./checks";
 import { BookColours, scans } from "./colours";
-import { type Element, EDGES } from "./elements";
-import { ElementsPanel } from "./ElementsPanel";
+import { type Element, EDGES, elementsByIds } from "./elements";
+import { ELEMENT_DRAG, ElementsPanel } from "./ElementsPanel";
 import { Handles } from "./Handles";
 import { Icon, type IconName } from "./icons";
 import {
   type Crop, type FilterId, type GraphicId, type Item, type ItemKind, type Page, type Photo, type Side, FILTERS, MAX_SPREADS, MIN_SPREADS, NO_CROP, SAMPLE_PHOTOS, TEMPLATES,
-  LAYOUTS, applyTemplate, autoFill, blankPage, bookColours, editPage, emptyBook, isDark, isFront, markItem, newId, pageCount, setLayout, setSlot, slotCount, spreadLabel, warnings,
+  LAYOUTS, applyTemplate, autoFill, blankPage, bookColours, editPage, emptyBook, isDark, isFront, markItem, newId, newItem, pageCount, setLayout, setSlot, slotCount, spreadLabel, warnings,
 } from "./model";
-import { NewBookDialog, PhoneDialog, Preview } from "./Overlays";
+import { CheckDialog, NewBookDialog, PhoneDialog, Preview } from "./Overlays";
 import { Mini, PAGE_H, PAGE_W, SPINE_W, SpreadView, spreadWidth, type Editing, type SlotRef } from "./PageView";
 import { BackgroundsPanel, type ColourPart, LayoutsPanel, PhotosPanel, TemplatesPanel, TextPanel, type Target } from "./Panels";
 import { type Account, localFiles, renamePhotos, useAccountPhotos, useBook, useUploads } from "./store";
-import { type ColourButton, Toolbar } from "./Toolbar";
+import { type AlignTo, type ColourButton, Toolbar } from "./Toolbar";
 import { useCanvas } from "./useCanvas";
 
 const TOOLS = [
@@ -79,7 +80,9 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
   }
 
   /** The shop reads the saved book, so everything is saved before going there. */
-  async function order() {
+  async function order(checked = false) {
+    // Anything that would look wrong in print is shown first. It can be ordered all the same.
+    if (!checked && checkBook(book, photos).length) return setOverlay("order-check");
     // Only a book in an account can be ordered: logging in brings the person back here to save it.
     if (!account && canLogIn) return window.location.assign("/auth/return?to=/studio");
     if (offer) return say("First answer the question about the book on this computer.");
@@ -111,7 +114,8 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
   const [both, setBoth] = useState(false);
   const [allPages, setAllPages] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [overlay, setOverlay] = useState<"phone" | "preview" | "history" | "new" | null>(null);
+  const [overlay, setOverlay] = useState<"phone" | "preview" | "history" | "new" | "check" | "order-check" | null>(null);
+  const [guides, setGuides] = useState(false);
   const [notice, setNotice] = useState("");
   /** The key of the item the next chosen element will take the place of. */
   const [replacing, setReplacing] = useState<string | null>(null);
@@ -237,11 +241,15 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     canvas.add(side, kind, extra);
   }
 
+  /** Lines and words are drawn in whichever ink shows up on the page. */
+  function inkFor(element: Element, side: Side) {
+    if (!isDark(spread.pages[side].bg)) return {};
+    return element.kind === "line" ? { fill: "#FFFFFF" } : element.kind === "text" ? { style: { ...element.extra.style, colour: "#FFFFFF" } } : {};
+  }
+
   function addElement(element: Element) {
     const side = selection.side;
-    // Lines and words are drawn in whichever ink shows up on the page.
-    const dark = isDark(spread.pages[side].bg);
-    const ink = !dark ? {} : element.kind === "line" ? { fill: "#FFFFFF" } : element.kind === "text" ? { style: { ...element.extra.style, colour: "#FFFFFF" } } : {};
+    const ink = inkFor(element, side);
     if (swapping) {
       canvas.swap(element, { ...element.extra, ...ink });
       setReplacing(null);
@@ -255,6 +263,41 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     subheading: { w: 260, style: { px: 12, bold: true, align: "center" as const } },
     body: { w: 220, style: { px: 7, align: "center" as const } },
   };
+
+  /** An element dragged from the panel lands centred where it is let go. */
+  function dropElement(event: DragEvent<HTMLElement>) {
+    const element = elementsByIds([event.dataTransfer.getData(ELEMENT_DRAG)])[0];
+    if (!element) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / scale;
+    const y = (event.clientY - rect.top) / scale;
+    const side: Side = x < spreadWidth(index) / 2 ? 0 : 1;
+    const size = newItem(element.kind, 0, element.extra);
+    const within = (n: number, max: number) => Math.min(max, Math.max(0, n));
+    const at = {
+      x: within(x - (side ? spreadWidth(index) - PAGE_W : 0), PAGE_W) - size.w / 2,
+      y: within(y, PAGE_H) - size.h / 2,
+    };
+    setReplacing(null);
+    addItem(side, element.kind, { ...element.extra, ...inkFor(element, side), ...at });
+    if (element.kind === "photo") chooseTool("photos");
+  }
+
+  /** Lines up the picked item with the safe area of its page. */
+  function align(to: AlignTo) {
+    if (!item || !canvas.picked) return;
+    // A text box is as tall as its words, which only the page knows.
+    const h = canvas.target?.offsetHeight || item.h;
+    const size = extent(item.w, h, item.turn);
+    const next = { ...canvas.box };
+    if (to === "left") next.x = SAFE + (size.w - item.w) / 2;
+    if (to === "centre") next.x = (PAGE_W - item.w) / 2;
+    if (to === "right") next.x = PAGE_W - SAFE - (size.w + item.w) / 2;
+    if (to === "top") next.y = SAFE + (size.h - h) / 2;
+    if (to === "middle") next.y = (PAGE_H - h) / 2;
+    if (to === "bottom") next.y = PAGE_H - SAFE - (size.h + h) / 2;
+    canvas.place(next);
+  }
 
   /* ---------- Pages ---------- */
 
@@ -426,7 +469,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
 
   useEffect(() => {
     function key(event: KeyboardEvent) {
-      if (overlay === "preview" || overlay === "phone" || overlay === "new") return;
+      if (overlay === "preview" || overlay === "phone" || overlay === "new" || overlay === "check" || overlay === "order-check") return;
       if (event.key === "Escape") setOverlay(null);
       const from = event.target as HTMLElement;
       if (from.isContentEditable || from.closest("input, textarea, select")) return;
@@ -445,6 +488,15 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
         else removePhoto();
       } else if (event.key === "Escape") {
         canvas.clear();
+      } else if (mod && letter === "c") {
+        // Words highlighted elsewhere on the screen are still copied as usual.
+        if (!window.getSelection()?.toString() && canvas.copy()) {
+          event.preventDefault();
+          say("Copied. Choose a page and press Ctrl+V.");
+        }
+      } else if (mod && letter === "v" && view === "spread") {
+        event.preventDefault();
+        canvas.paste(canvas.picked?.side ?? selection.side);
       } else if (mod && letter === "d") {
         event.preventDefault();
         canvas.duplicate();
@@ -517,6 +569,18 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
   );
 
   const resize = !item ? "none" : item.kind === "text" || item.kind === "line" || (item.kind === "mark" && item.name === "word") ? "width" : item.kind === "sticker" || item.kind === "qr" || (item.kind === "mark" && item.name === "dot") || (item.kind === "photo" && item.name) ? "ratio" : "free";
+
+  const checking = overlay === "check" || overlay === "order-check";
+  const problems: Problem[] = checking ? checkBook(book, photos) : [];
+
+  /** The parts of each page that are safe to put words on. */
+  const guideBoxes = ([0, 1] as const).map((side) => {
+    // The cover’s two sides have the spine between them rather than a fold.
+    const left = side === 1 && !cover ? FOLD : SAFE;
+    const right = side === 0 && !cover ? FOLD : SAFE;
+    const start = side ? spreadWidth(index) - PAGE_W : 0;
+    return { side, left: start + left, width: PAGE_W - left - right };
+  });
 
   const totalWarnings = book.spreads.reduce((n, s, i) => n + warnings(s, i, photos), 0);
   const here = warnings(spread, index, photos);
@@ -593,7 +657,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
           <Icon name="eye" />
           Preview
         </button>
-        <button type="button" className="cta" onClick={order}>
+        <button type="button" className="cta" onClick={() => order()}>
           Order
         </button>
       </header>
@@ -697,17 +761,38 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
                 <div className="canvas-inner">
                   {insertColumn(0)}
                   <div>
-                    <div className="board" ref={canvas.board} style={{ width: spreadWidth(index) * scale, height: PAGE_H * scale }}>
+                    <div
+                      className="board"
+                      ref={canvas.board}
+                      style={{ width: spreadWidth(index) * scale, height: PAGE_H * scale }}
+                      // Caught on the way in, so that a photo space under the pointer does not take it.
+                      onDragOverCapture={(e) => e.dataTransfer.types.includes(ELEMENT_DRAG) && e.preventDefault()}
+                      onDropCapture={(e) => {
+                        if (!e.dataTransfer.types.includes(ELEMENT_DRAG)) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropElement(e);
+                      }}
+                    >
                       <div className="scaled" style={{ transform: `scale(${scale})`, width: spreadWidth(index) }}>
                         <SpreadView spread={spread} index={index} book={book} photos={photos} editing={editing} />
+                        {/* Drawn here and not by the page, so that they never print or show elsewhere. */}
+                        {guides ? (
+                          <div className="guides" aria-hidden="true">
+                            {guideBoxes.map((g) => (
+                              <span key={g.side} className="safe" style={{ left: g.left, width: g.width, top: SAFE, height: PAGE_H - SAFE * 2 }} />
+                            ))}
+                            {cover ? null : <span className="gutter" style={{ left: PAGE_W - FOLD, width: FOLD * 2 }} />}
+                          </div>
+                        ) : null}
                       </div>
                       <Handles
                         ref={canvas.moveable}
                         target={canvas.picked?.id === "spine" ? null : canvas.target}
                         free={!!item}
                         box={canvas.box}
-                        movable={!canvas.typing}
-                        resize={canvas.typing ? "none" : resize}
+                        movable={!canvas.typing && !item?.locked}
+                        resize={canvas.typing || item?.locked ? "none" : resize}
                         onBusy={canvas.setBusy}
                         onChange={(next) => canvas.place(next)}
                       />
@@ -761,6 +846,9 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
                   onDuplicate={item ? canvas.duplicate : undefined}
                   onReset={canvas.movedRole ? canvas.reset : undefined}
                   onDelete={canvas.remove}
+                  onAlign={item ? align : undefined}
+                  locked={item?.locked}
+                  onLock={item ? canvas.setLocked : undefined}
                 />
               ) : null}
               {/* The space is always kept, so the pages do not jump when something is picked. */}
@@ -883,6 +971,14 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
                 Next ›
               </button>
               <span className="spacer" />
+              <button type="button" className={guides ? "mini dark" : "mini"} aria-pressed={guides} disabled={view !== "spread"} title="Show where it is safe to put words" onClick={() => setGuides(!guides)}>
+                <Icon name="guides" size={16} />
+                Guides
+              </button>
+              <button type="button" className="mini" onClick={() => setOverlay("check")}>
+                <Icon name="check" size={16} />
+                Check book
+              </button>
               <div className="zoom">
                 <button type="button" className="bare" aria-label="Zoom out" disabled={zoom <= 0.5} onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}>
                   −
@@ -932,7 +1028,27 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
       {overlay === "new" ? (
         <NewBookDialog current={book.template} keeps={!!account} onClose={() => setOverlay(null)} onStart={startBook} />
       ) : null}
-      {overlay === "preview" ? <Preview book={book} photos={photos} start={index} onOrder={order} onClose={() => setOverlay(null)} /> : null}
+      {overlay === "preview" ? <Preview book={book} photos={photos} start={index} onOrder={() => order()} onClose={() => setOverlay(null)} /> : null}
+      {checking ? (
+        <CheckDialog
+          problems={problems}
+          onGo={(p) => {
+            setOverlay(null);
+            setView("spread");
+            open(p.spread);
+            setSelection({ side: p.side, slot: null });
+          }}
+          onOrder={
+            overlay === "order-check"
+              ? () => {
+                  setOverlay(null);
+                  order(true);
+                }
+              : undefined
+          }
+          onClose={() => setOverlay(null)}
+        />
+      ) : null}
       {offer ? (
         <div className="bring" role="dialog" aria-label="Bring your book into your account">
           <p>
