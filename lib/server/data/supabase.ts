@@ -151,15 +151,17 @@ export const supabaseData: Data = {
     }));
   },
 
+  // Photos are read with the service key, limited to the owner asked for. People who were given a
+  // link (a book's code or a card) have no row-level access of their own.
   async photoRecords(ownerId) {
-    const db = await sessionClient();
+    const db = admin();
     const rows = await allRows<PhotoRow>((from, to) => db.from("photos").select("*").eq("owner_id", ownerId).order("id").range(from, to));
     return rows.map(toRecord);
   },
 
   async photoRecord(ownerId, id) {
     if (!UUID.test(id)) return null;
-    const db = await sessionClient();
+    const db = admin();
     const row = check(await db.from("photos").select("*").eq("id", id).eq("owner_id", ownerId).maybeSingle());
     return row ? toRecord(row as PhotoRow) : null;
   },

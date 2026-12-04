@@ -32,7 +32,7 @@ const STORY = [
 
 const FOOTER: [string, [string, string][]][] = [
   ["navigate", [["home", "#top"], ["about", "/about"], ["faq", "/faqs"]]],
-  ["make", [["templates", "/create"]]],
+  ["make", [["templates", "/create"], ["memory cards", "/cards"]]],
   ["help", [["delivery", "/delivery"], ["contact", "/contact"], ["terms", "/terms"], ["privacy", "/privacy"]]],
 ];
 
@@ -160,6 +160,7 @@ export default function HomeV3() {
           <div className="memory-words">
             <h2 className="title">the memory card</h2>
             <p className="sub">give the gift of memories</p>
+            <Pill href="/cards">explore memory cards</Pill>
           </div>
           <div className="memory-art">
             <Photo shot={["grandfather", "50% 30%"]} />

@@ -478,25 +478,25 @@ export const SCREENS: ScreenInfo[] = [
   {
     "code": "S25-02",
     "title": "Card builder",
-    "route": "/cards/build",
+    "route": "/cards",
     "stage": "2.5"
   },
   {
     "code": "S25-03",
     "title": "Voice note",
-    "route": "/cards/voice",
+    "route": "/cards",
     "stage": "2.5"
   },
   {
     "code": "S25-04",
     "title": "Card preview",
-    "route": "/cards/preview",
+    "route": "/cards",
     "stage": "2.5"
   },
   {
     "code": "S25-05",
     "title": "Share card",
-    "route": "/cards/share",
+    "route": "/cards",
     "stage": "2.5"
   },
   {

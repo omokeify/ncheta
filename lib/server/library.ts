@@ -2,6 +2,7 @@
 import "server-only";
 import { ACCEPTED, MAX_IMAGE_BYTES, MAX_THUMB_BYTES, MAX_VIDEO_BYTES, QUOTA_BYTES, type Photo } from "@/lib/library";
 import { UserError, storageReady } from "./config";
+import { forgetPhotos } from "./cards";
 import { data, type PhotoRecord } from "./data";
 import { removeFiles, storedSize, uploadUrl } from "./storage";
 
@@ -89,5 +90,8 @@ export async function deletePhotos(ownerId: string, ids: string[]) {
   const owned = (await data().photoRecords(ownerId)).filter((p) => ids.includes(p.id));
   // Files first: if that fails the record stays, and deleting can be tried again.
   for (const p of owned) await removeFiles(ownerId, p.id);
-  if (owned.length) await data().removePhotos(ownerId, owned.map((p) => p.id));
+  if (!owned.length) return;
+  await data().removePhotos(ownerId, owned.map((p) => p.id));
+  // Cards leave out photos that are gone, so failing to tidy them isn't failing to delete.
+  await forgetPhotos(ownerId, owned.map((p) => p.id)).catch((error) => console.error("[ncheta]", error));
 }

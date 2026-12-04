@@ -126,6 +126,23 @@ person to log in at `/admin/login` becomes owner. Orders are kept in `.data/shop
 
 The Paystack and Supabase code has not yet been run against real accounts.
 
+### Memory Cards
+
+`/cards` shows your own cards and the templates to start from. A card has a name, To, From, a message,
+up to 10 photos and 3 videos (200 MB each) from the library or the device, with a few words on each,
+and one voice note of up to a minute. Share it by link, QR image or WhatsApp; the person opens
+`/c/<code>` without an account. The link can be turned off, and the card deleted.
+
+- **Adding a template:** add an entry to `TEMPLATES` in `lib/cards.ts`. There is one so far, Birthday.
+- Photos are sent as copies up to 1600 px, redrawn by the maker's browser, so they carry no location
+  or camera details. Where a copy can't be made, the small preview is sent. **Videos are sent as the
+  original file**, which can include where it was filmed.
+- Cards are kept with the shop's records (`shop_docs`), so they need `0010_shop.sql`. With R2, the
+  `GET` rule in its CORS settings is needed to make the photo copies.
+- Voice notes and copies don't count towards the 5 GB limit. A card's photos can still be deleted from
+  the library, and then come off the card.
+- Not yet run on real Supabase and R2, or on a real phone.
+
 ### Print files
 
 For a paid order, staff open `cover.pdf` and `pages.pdf` from the order in `/admin` and choose
@@ -162,9 +179,9 @@ sits slightly to the side, on screen and in print.
 - Order updates by WhatsApp, SMS and email: notifications are in the app only.
 - Square page shapes: the designers draw 28 × 21 cm pages, so only that size can be ordered.
 - Template upload and publishing in the console (the screen is a sample).
-- The offline screen, Memory Cards, shared albums, events, recap, voice notes, gifts, family tree and
-  WhatsApp upload. Their screens are still the design's samples (listed at `/screens`); the app's
-  menus and home pages no longer link to Memory Cards or shared albums.
+- The offline screen, shared albums, events, recap, gifts, family tree and WhatsApp upload. Their
+  screens are still the design's samples (listed at `/screens`); the app's menus and home pages don't
+  link to shared albums.
 
 **Before any public deployment:**
 

@@ -6,7 +6,7 @@ import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { UserError, localAllowed, supabaseConfig } from "../config";
 
-export type Collection = "settings" | "history" | "books" | "orders" | "addresses" | "notifications" | "staff" | "customers" | "waitlist" | "codes";
+export type Collection = "settings" | "history" | "books" | "orders" | "addresses" | "notifications" | "staff" | "customers" | "waitlist" | "codes" | "cards";
 
 interface Store {
   get<T>(collection: Collection, id: string): Promise<T | null>;

@@ -155,6 +155,9 @@ export default function ScreenHomeMobile() {
                   <h3 className="ch">
                     A birthday card that talks.
                   </h3>
+                  <Link className="pill" href="/cards">
+                    Explore Memory Cards
+                  </Link>
                 </div>
                 <div style={{"position": "absolute", "left": "50%", "marginLeft": "-110px", "bottom": "-30px", "width": "220px", "height": "200px", "background": "#FFFFFF", "borderRadius": "18px", "padding": "12px", "boxSizing": "border-box", "display": "flex", "flexDirection": "column", "gap": "8px"} as CSSProperties}>
                   <div className="shot" style={{"height": "100px", "borderRadius": "999px 999px 0 0"} as CSSProperties}><Pic name="grandmother" pos="50% 48%" /></div>
