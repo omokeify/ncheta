@@ -8,6 +8,7 @@ import { lettering } from "@/components/studio/Objects";
 import { SinglePage } from "@/components/studio/PageView";
 import { type Book, type Photo, type Side, isDark } from "@/components/studio/model";
 import { PRINT, coverSheet, dpiAt, pageSheet } from "@/lib/print";
+import { pdfOfPictures, type PdfPage } from "@/lib/pdf";
 
 export type PrintProblem = { text: string; /** A file with this fault should not be sent. */ blocks: boolean };
 
@@ -142,6 +143,26 @@ async function prepare(root: HTMLElement, sources: ReadonlySet<string>) {
   return [...new Map(problems.map((p) => [p.text, p])).values()];
 }
 
+/** Each sheet as a picture at 200 dots per inch, put together as a PDF file the browser saves. */
+async function makePdf(root: HTMLElement, onProgress: (done: number, of: number) => void) {
+  const { toJpeg } = await import("html-to-image");
+  const sheets = [...root.querySelectorAll<HTMLElement>("section")];
+  const pages: PdfPage[] = [];
+  for (const [n, sheet] of sheets.entries()) {
+    onProgress(n, sheets.length);
+    const widthMm = sheet.offsetWidth / PX;
+    const heightMm = sheet.offsetHeight / PX;
+    const ratio = Math.min(200 / 96, 9000 / Math.max(sheet.offsetWidth, sheet.offsetHeight));
+    const url = await toJpeg(sheet, { pixelRatio: ratio, quality: 0.92, backgroundColor: "#fff", style: { margin: "0" } });
+    const bytes = Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+    pages.push({ jpeg: bytes, width: Math.round(sheet.offsetWidth * ratio), height: Math.round(sheet.offsetHeight * ratio), mmWidth: widthMm, mmHeight: heightMm });
+    // Lets the screen breathe between big pictures.
+    await new Promise((r) => setTimeout(r, 0));
+  }
+  onProgress(sheets.length, sheets.length);
+  return pdfOfPictures(pages);
+}
+
 export function PrintSheets({ part, book, photos, binding, code, url, problems, heading, customer }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [found, setFound] = useState<PrintProblem[] | null>(null);
@@ -149,6 +170,26 @@ export function PrintSheets({ part, book, photos, binding, code, url, problems, 
   const pages = (book.spreads.length - 1) * 2;
   const cover = coverSheet(pages, binding);
   const sheet = part === "pages" ? pageSheet : cover;
+
+  const [making, setMaking] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  async function download() {
+    setFailed(false);
+    setMaking("Making your PDF…");
+    try {
+      const blob = await makePdf(root.current!, (done, of) => setMaking(`Making your PDF… page ${Math.min(done + 1, of)} of ${of}`));
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `${heading.replace(/[^\w ·-]+/g, "").replace(/\s*·\s*/g, " - ").trim() || "book"}.pdf`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    } catch (error) {
+      console.error("[ncheta] pdf:", error);
+      setFailed(true);
+    } finally {
+      setMaking(null);
+    }
+  }
 
   const started = useRef(false);
   useEffect(() => {
@@ -182,10 +223,31 @@ export function PrintSheets({ part, book, photos, binding, code, url, problems, 
             ))}
           </ul>
         ) : null}
-        <button type="button" disabled={!found} onClick={() => window.print()}>
-          {found ? "Save as PDF" : "Preparing photos…"}
-        </button>
-        <p>In the print window choose “Save as PDF”, margins “None”, and turn on “Background graphics”.</p>
+        {customer ? (
+          <>
+            <button type="button" disabled={!found || making !== null} onClick={download}>
+              {making ?? (found ? "Download PDF" : "Preparing photos…")}
+            </button>
+            {failed ? (
+              <p className="blocks" role="alert">
+                The PDF couldn’t be made here. Use “Save with the print window” below instead.
+              </p>
+            ) : null}
+            <p>
+              <button type="button" className="plain" disabled={!found} onClick={() => window.print()}>
+                Save with the print window
+              </button>{" "}
+              (choose “Save as PDF”, margins “None”, and turn on “Background graphics”).
+            </p>
+          </>
+        ) : (
+          <>
+            <button type="button" disabled={!found} onClick={() => window.print()}>
+              {found ? "Save as PDF" : "Preparing photos…"}
+            </button>
+            <p>In the print window choose “Save as PDF”, margins “None”, and turn on “Background graphics”.</p>
+          </>
+        )}
       </aside>
 
       {part === "pages" ? (

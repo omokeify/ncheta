@@ -29,3 +29,5 @@
   .print-root section { margin: 0; break-after: page; }
   .print-root section:last-of-type { break-after: auto; }
 }
+.print-note button.plain { min-height: 0; padding: 0; background: none; color: #243838; font-weight: 600; text-decoration: underline; }
+.print-note p.blocks { color: #C0281C; font-weight: 700; }
