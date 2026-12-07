@@ -3,7 +3,7 @@
 // Draws pages at a fixed size (400 × 300, the 28 × 21 cm shape). The stage, thumbnails,
 // page grid and preview all scale the same drawing, so they always agree.
 
-import type { CSSProperties, DragEvent } from "react";
+import type { CSSProperties, DragEvent, PointerEvent } from "react";
 import { FONTS, patternImage } from "./assets";
 import { Icon } from "./icons";
 import { type Book, type Page, type Photo, type Side, type Spread, LAYOUTS, TEMPLATES, isDark, isFront } from "./model";
@@ -22,6 +22,8 @@ export type Editing = ObjectEditing & {
   side: Side;
   slot: number | null;
   select: (side: Side, slot: number | null) => void;
+  /** Turns the page’s photo spaces into boxes and picks this one up. Absent where layouts stay fixed. */
+  free?: (side: Side, slot: number, event: PointerEvent<HTMLElement>) => void;
   drop: (to: SlotRef, data: DataTransfer) => void;
 };
 
@@ -60,7 +62,8 @@ function Slot({ id, photos, crops, editing, side, slot, style }: { id: string | 
       tabIndex={0}
       aria-label={photo ? `Photo: ${photo.name}` : "Empty photo space"}
       aria-pressed={selected}
-      draggable={!!photo}
+      draggable={!!photo && !editing.free}
+      onPointerDown={editing.free ? (e) => editing.free!(side, slot, e) : undefined}
       onDragStart={(e) => e.dataTransfer.setData("text/nc-slot", JSON.stringify({ side, slot }))}
       onDragOver={(e) => {
         e.preventDefault();
@@ -100,11 +103,29 @@ const QRBadge = ({ page, side, editing, url }: { page: Page; side: Side; editing
   </Handle>
 );
 
+/** White paper round a page's own size. Whatever strays outside the shape is hidden, in print too. */
+function Artboard({ board }: { board: NonNullable<Page["board"]> }) {
+  const w = Math.min(400, Math.max(40, Number(board.w) || 400));
+  const h = Math.min(300, Math.max(40, Number(board.h) || 300));
+  const x = (400 - w) / 2;
+  const y = (300 - h) / 2;
+  const mask = (left: number, top: number, width: number, height: number) => <span className="board-mask" style={{ left, top, width, height }} />;
+  return (
+    <>
+      {mask(0, 0, x, 300)}
+      {mask(x + w, 0, x, 300)}
+      {mask(x, 0, w, y)}
+      {mask(x, y + h, w, y)}
+      <span className="board-edge" style={{ left: x, top: y, width: w, height: h }} />
+    </>
+  );
+}
+
 function PageView({ page, side, book, photos, editing, isBack, bookCode = BOOK_ID, bookUrl }: Props & { page: Page; side: Side; isBack?: boolean }) {
   const layout = LAYOUTS[page.layout];
   const corners = page.graphics.includes("corners");
   const words = page.layout === "words";
-  const cls = ["ppage", isDark(page.bg) && "dark", words && "words", layout.bleed && "bleed", layout.shape && `shape-${layout.shape}`].filter(Boolean).join(" ");
+  const cls = ["ppage", isDark(page.bg) && "dark", words && "words", page.layout === "blank" && "blank", layout.bleed && "bleed", layout.shape && `shape-${layout.shape}`].filter(Boolean).join(" ");
   // While editing, an empty caption stays so that it can be typed into.
   const captioned = editing ? page.caption !== null : !!page.caption;
   const caption = (className: string, base: number, label: string) => (
@@ -145,6 +166,7 @@ function PageView({ page, side, book, photos, editing, isBack, bookCode = BOOK_I
         </div>
       ) : null}
       <Items page={page} side={side} photos={photos} crops={book.crops} editing={editing} bookUrl={bookUrl} />
+      {page.board ? <Artboard board={page.board} /> : null}
     </div>
   );
 }
@@ -154,8 +176,9 @@ function FrontCover({ page, book, photos, editing, bookUrl }: Props & { page: Pa
   const style = page.coverStyle ?? template.style;
   const font = FONTS[book.font ?? template.font];
   const scripted = font.script;
+  const blank = page.layout === "blank";
   // Over a full photo the lettering is white whatever the colour behind.
-  const dark = isDark(page.bg) || (style === "full" && !!page.photos[0]);
+  const dark = isDark(page.bg) || (style === "full" && (blank ? !!page.items?.some((i) => i.fromLayout && i.photo) : !!page.photos[0]));
   return (
     <div className={`ppage front cover-${style}${dark ? " dark" : ""}${page.accent ? " has-accent" : ""}`} style={surface(page)} data-side={1} onClick={editing ? () => editing.select(1, null) : undefined}>
       <Words
@@ -169,7 +192,7 @@ function FrontCover({ page, book, photos, editing, bookUrl }: Props & { page: Pa
         label="Date and place"
         max={40}
       />
-      <Slot id={page.photos[0]} photos={photos} crops={book.crops} editing={editing} side={1} slot={0} style={{ backgroundColor: page.photos[0] ? undefined : (page.accent ?? template.arch) }} />
+      {blank ? null : <Slot id={page.photos[0]} photos={photos} crops={book.crops} editing={editing} side={1} slot={0} style={{ backgroundColor: page.photos[0] ? undefined : (page.accent ?? template.arch) }} />}
       <Words
         side={1}
         id="title"

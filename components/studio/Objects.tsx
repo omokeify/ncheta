@@ -251,7 +251,8 @@ function Content({ item, photos, crops, editing, bookUrl }: { item: Item; photos
   return (
     <>
       {/* A frame cuts the photo and its blank space to a shape; the words over them stay whole. */}
-      {item.name || item.edge ? (
+      {/* Flipped photos need the wrapper too: it is what is mirrored, so that a crop stays put. */}
+      {item.name || item.edge || item.flipX || item.flipY ? (
         <span className={photo ? "cut" : "cut blank"} style={item.name ? frameMask(item.name as ShapeId) : undefined}>
           {picture}
         </span>
@@ -302,8 +303,10 @@ export function Items({ page, side, photos, crops, editing, bookUrl }: { page: P
       );
     }
 
-    const cls = `item item-${item.kind}${item.kind === "mark" ? ` mark-${item.name}` : ""}${item.kind === "photo" && item.name ? " framed" : ""}${item.edge ? ` edge-${item.edge}` : ""}`;
+    const cls = `item item-${item.kind}${item.kind === "mark" ? ` mark-${item.name}` : ""}${item.kind === "photo" && item.name ? " framed" : ""}${item.edge ? ` edge-${item.edge}` : ""}${item.round ? ` round-${item.round}` : ""}${item.under ? " under" : ""}${item.flipX ? " flip-x" : ""}${item.flipY ? " flip-y" : ""}`;
     if (item.kind === "qr") Object.assign(box, qrStyle(item.fill, item.back));
+    // An empty cover shape keeps its colour, and prints in it.
+    if (item.kind === "photo" && !item.photo && item.back) box.background = item.back;
     if (item.edge && item.fill) Object.assign(box, { "--edge": item.fill });
     if (!editing)
       return (

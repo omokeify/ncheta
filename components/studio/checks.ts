@@ -1,6 +1,6 @@
 // Where it is safe to print, and what to look at before a book is ordered.
 
-import { type Book, type Photo, type Side, holdsWords, isFront, slotCount } from "./model";
+import { type Book, type Photo, type Side, holdsWords, isFront, slotsOn } from "./model";
 import { GUTTER_UNITS, SAFE_UNITS } from "../../lib/print";
 
 // In page units (0.7 mm each), from the print specification in lib/print.
@@ -33,7 +33,7 @@ export function checkBook(book: Book, photos: Map<string, Photo>): Problem[] {
     s.pages.forEach((page, n) => {
       const side = n as Side;
       // Every space counts, including those on a page that has never been given a photo.
-      const slots = isFront(i, side) ? 1 : slotCount(page);
+      const slots = slotsOn(i, side, page);
       const shown = [
         ...Array.from({ length: slots }, (_, slot) => page.photos[slot]),
         ...(page.items ?? []).flatMap((item) => (item.kind === "photo" ? [item.photo] : [])),

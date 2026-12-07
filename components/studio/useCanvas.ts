@@ -10,6 +10,7 @@ import type { Box } from "./Handles";
 import { type Book, type Item, type ItemKind, type Page, type Role, type Side, type TextStyle, editPage, holdsWords, newId, newItem } from "./model";
 import type { Element } from "./elements";
 import type { Picked } from "./Objects";
+import { PAGE_W, SPINE_W } from "./PageView";
 
 type Commit = (label: string, change: (b: Book) => Book, merge?: string) => void;
 
@@ -51,7 +52,8 @@ export function useCanvas({ book, index, commit, shown }: { book: Book; index: n
     const area = (board.current!.closest(".canvas") ?? board.current!).getBoundingClientRect();
     const next: Placing = {
       left: Math.round(Math.max(8, Math.min(window.innerWidth - size.width - 8, area.left + area.width / 2 - size.width / 2))),
-      top: Math.round(area.top + 8),
+      // The strip is the canvas’s top margin, 64px of it.
+      top: Math.round(area.top - 56),
       units: parseFloat(style.fontSize),
       bold: Number(style.fontWeight) >= 600,
     };
@@ -211,7 +213,9 @@ export function useCanvas({ book, index, commit, shown }: { book: Book; index: n
       const items = [...(p.items ?? [])];
       const from = items.findIndex((i) => i.key === item.key);
       const to = Math.min(items.length - 1, Math.max(0, from + step));
-      if (from === to) return p;
+      // Bringing forward a box that sat beneath the page’s words lifts it above them.
+      if (step === 1 && items[from].under) items[from] = { ...items[from], under: undefined };
+      else if (from === to) return p;
       items.splice(to, 0, ...items.splice(from, 1));
       return { ...p, items };
     });
@@ -221,8 +225,25 @@ export function useCanvas({ book, index, commit, shown }: { book: Book; index: n
     ? { x: item.x, y: item.y, w: item.w, h: item.h, turn: item.turn }
     : { w: 0, h: 0, ...(role ? (page?.moves?.[role] ?? { x: 0, y: 0, turn: 0 }) : { x: 0, y: 0, turn: 0 }) };
 
+  /** An item let go with its middle over the facing page moves to that page. */
+  function cross(next: Box) {
+    if (!picked || !item) return false;
+    const gap = index === 0 ? SPINE_W : 0;
+    const offset = PAGE_W + gap;
+    const middle = (picked.side ? offset : 0) + next.x + next.w / 2;
+    const side: Side = middle > PAGE_W + gap / 2 ? 1 : 0;
+    if (side === picked.side) return false;
+    const there: Item = { ...item, ...next, x: next.x + (side ? -offset : offset), fromLayout: undefined };
+    commit("Moved to the facing page", (b) =>
+      editPage(editPage(b, index, [picked.side], (p) => ({ ...p, items: p.items?.filter((i) => i.key !== item.key) })), index, [side], (p) => ({ ...p, items: [...(p.items ?? []), there] })),
+    );
+    pick(side, item.key);
+    return true;
+  }
+
   function place(next: Box, merge?: string) {
     if (!picked || item?.locked) return;
+    if (!merge && cross(next)) return;
     if (item) changeItem(picked.side, item.key, next, merge, "Moved an item");
     else if (role) onSide("Moved", picked.side, (p) => ({ ...p, moves: { ...p.moves, [role]: { x: next.x, y: next.y, turn: next.turn } } }), merge && `${merge}-${role}`);
   }

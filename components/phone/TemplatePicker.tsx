@@ -7,33 +7,8 @@ import { useDraft } from "./draft";
 import { StepHeader, Svg } from "./parts";
 import { useOfferedTemplates } from "@/components/studio/templates-off";
 import { PAGE_H, PAGE_W, SinglePage } from "@/components/studio/PageView";
-import { CATEGORIES, SAMPLE_PHOTOS, TEMPLATES, emptyBook, setSlot, editPage, type Category, type TemplateId } from "@/components/studio/model";
-
-const SAMPLES = new Map(SAMPLE_PHOTOS.map((p) => [p.id, p]));
-
-/** What each kind of cover shows before there are photos of one's own. */
-const EXAMPLE: Record<Category, [title: string, photo: string]> = {
-  Wedding: ["Ada & Emeka", "wedding-couple"],
-  Traditional: ["Our day", "wedding-yoruba"],
-  Baby: ["Welcome, baby", "mother-baby"],
-  Birthday: ["Mama at 70", "grandmother"],
-  Graduation: ["Class of 2026", "graduate"],
-  Memorial: ["Papa", "grandfather"],
-  Travel: ["December", "dance"],
-  Everyday: ["Our family", "family"],
-  Anniversary: ["25 years", "family-group"],
-  Faith: ["Thanksgiving", "headwrap"],
-};
-
-const IDS = Object.keys(TEMPLATES) as TemplateId[];
-
-/** Each template drawn as the cover it makes. */
-const COVERS = Object.fromEntries(
-  IDS.map((id) => {
-    const [title, photo] = EXAMPLE[TEMPLATES[id].categories[0]];
-    return [id, editPage({ ...emptyBook(title, id), kicker: TEMPLATES[id].categories[0] }, 0, [1], (p) => setSlot(p, 0, photo))];
-  }),
-) as Record<TemplateId, ReturnType<typeof emptyBook>>;
+import { COVERS, SAMPLES } from "@/components/studio/covers";
+import { CATEGORIES, TEMPLATES, type Category } from "@/components/studio/model";
 
 export function TemplatePicker() {
   const router = useRouter();

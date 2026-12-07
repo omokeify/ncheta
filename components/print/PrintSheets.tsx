@@ -21,6 +21,8 @@ type Props = {
   /** Faults the server already knows of. */
   problems: PrintProblem[];
   heading: string;
+  /** Set when the person downloading is the book's owner, not the team: words shown to them. */
+  customer?: React.ReactNode;
 };
 
 const mm = (n: number) => `${n}mm`;
@@ -95,14 +97,14 @@ function Wrap({ x, y, side, children }: { x: number; y: number; side: Side; chil
 }
 
 /** Redraws a photo no larger than the printer needs, with its filter baked in at full sharpness. */
-function bake(source: ImageBitmap, filter: string, scale: number) {
+function bake(source: ImageBitmap, filter: string, scale: number, type: string) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(source.width * scale);
   canvas.height = Math.round(source.height * scale);
   const context = canvas.getContext("2d")!;
   context.filter = filter;
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
-  return new Promise<string>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(URL.createObjectURL(blob)) : reject(new Error("toBlob"))), "image/jpeg", 0.92));
+  return new Promise<string>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(URL.createObjectURL(blob)) : reject(new Error("toBlob"))), type, 0.92));
 }
 
 /** Loads, checks and prepares every photo on the sheets, and reports what is wrong with them. */
@@ -110,13 +112,14 @@ async function prepare(root: HTMLElement, sources: ReadonlySet<string>) {
   const problems: PrintProblem[] = [];
   const files = new Map<string, Promise<ImageBitmap>>();
   const baked = new Map<string, Promise<string>>();
+  const types = new Map<string, string>();
   const images = [...root.querySelectorAll("img")].filter((img) => sources.has(img.getAttribute("src") ?? ""));
 
   for (const img of images) {
     const src = img.getAttribute("src")!;
     const sheet = img.closest("section")!;
     try {
-      if (!files.has(src)) files.set(src, fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))).then((b) => createImageBitmap(b)));
+      if (!files.has(src)) files.set(src, fetch(src).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status))))).then((b) => (types.set(src, b.type === "image/png" ? "image/png" : "image/jpeg"), createImageBitmap(b))));
       const bitmap = await files.get(src)!;
       const box = img.parentElement!;
       const zoom = Number(/scale\(([\d.]+)\)/.exec(img.style.transform)?.[1] ?? 1);
@@ -127,7 +130,7 @@ async function prepare(root: HTMLElement, sources: ReadonlySet<string>) {
       const scale = Math.min(1, PRINT.maxDpi / dpi);
       if (filter === "none" && scale > 0.87) continue;
       const key = `${src} ${filter} ${scale.toFixed(2)}`;
-      if (!baked.has(key)) baked.set(key, bake(bitmap, filter, scale));
+      if (!baked.has(key)) baked.set(key, bake(bitmap, filter, scale, types.get(src)!));
       img.src = await baked.get(key)!;
       img.style.filter = "none";
     } catch {
@@ -139,7 +142,7 @@ async function prepare(root: HTMLElement, sources: ReadonlySet<string>) {
   return [...new Map(problems.map((p) => [p.text, p])).values()];
 }
 
-export function PrintSheets({ part, book, photos, binding, code, url, problems, heading }: Props) {
+export function PrintSheets({ part, book, photos, binding, code, url, problems, heading, customer }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [found, setFound] = useState<PrintProblem[] | null>(null);
   const byId = new Map(photos.map((p) => [p.id, p]));
@@ -168,11 +171,12 @@ export function PrintSheets({ part, book, photos, binding, code, url, problems, 
           {part === "pages" ? `${pages} pages, each ` : "One sheet, "}
           {sheet.width} × {sheet.height} mm{part === "pages" ? ` with ${PRINT.bleed} mm bleed` : `: back, ${cover.spine} mm spine, front, ${cover.edge} mm outer edge`}. Colour is RGB.
         </p>
+        {customer}
         {all.length ? (
           <ul>
             {all.map((p) => (
               <li key={p.text} className={p.blocks ? "blocks" : undefined}>
-                {p.blocks ? "Do not send: " : ""}
+                {p.blocks && !customer ? "Do not send: " : ""}
                 {p.text}
               </li>
             ))}

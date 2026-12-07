@@ -14,7 +14,7 @@ export const paymentsReady = !!secret || testPayments;
 const newReference = (orderId: string) => `${orderId}.${randomBytes(4).toString("hex")}`;
 const orderOf = (reference: string) => reference.split(".")[0];
 
-async function paystack(path: string, body?: unknown) {
+export async function paystack(path: string, body?: unknown) {
   const response = await fetch(`https://api.paystack.co${path}`, {
     method: body ? "POST" : "GET",
     headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },

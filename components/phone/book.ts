@@ -1,7 +1,7 @@
 // What the phone designer does to a book, on top of the Studio's own model.
 import {
   type Book, type Item, type LayoutId, type Side, type Spread, type TemplateId, LAYOUTS, TEMPLATES,
-  applyTemplate, autoFill, blankPage, editPage, emptyBook, isFront, newId, setLayout, setSlot, slotCount,
+  applyTemplate, autoFill, blankPage, editPage, emptyBook, isFront, newId, setLayout, setSlot, slotCount, slotsOn,
 } from "@/components/studio/model";
 
 export const MIN_PAGES = 20;
@@ -79,7 +79,7 @@ export const editItem = (book: Book, spread: number, side: Side, key: string, ch
 /** Every place on a spread that shows a photo or waits for one. */
 export function places(book: Book, spread: number): Place[] {
   return book.spreads[spread].pages.flatMap((p, side): Place[] => [
-    ...Array.from({ length: isFront(spread, side as Side) ? 1 : slotCount(p) }, (_, slot) => ({ spread, side: side as Side, slot })),
+    ...Array.from({ length: slotsOn(spread, side as Side, p) }, (_, slot) => ({ spread, side: side as Side, slot })),
     ...(p.items ?? []).flatMap((i) => (i.kind === "photo" ? [{ spread, side: side as Side, item: i.key }] : [])),
   ]);
 }

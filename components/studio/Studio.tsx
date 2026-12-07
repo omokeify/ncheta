@@ -5,23 +5,25 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { saveStudioBook } from "@/app/actions/books";
-import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type DragEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Logo } from "@/components/Logo";
 import { type Problem, FOLD, SAFE, checkBook } from "./checks";
 import { type Size, blurryPhotos } from "@/lib/print";
 import { alignBox, inkFor, pageParts, pickedColours, resizing, toggleGraphic } from "./actions";
 import { BookColours } from "./colours";
+import { DownloadDialog } from "./Download";
 import { type Element, elementsByIds } from "./elements";
 import { ELEMENT_DRAG, ElementsPanel } from "./ElementsPanel";
 import { Handles } from "./Handles";
 import { Icon, type IconName } from "./icons";
 import {
   type Crop, type FilterId, type GraphicId, type Item, type ItemKind, type Page, type Photo, type Side, FILTERS, MAX_SPREADS, MIN_SPREADS, NO_CROP, SAMPLE_PHOTOS, TEMPLATES,
-  LAYOUTS, applyTemplate, autoFill, blankPage, bookColours, editPage, emptyBook, isDark, isFront, newId, newItem, pageCount, setLayout, setSlot, slotCount, spreadLabel, warnings,
+  type Spread, LAYOUTS, applyTemplate, autoFill, blankBook, blankPage, bookColours, editPage, freePage, isDark, isFront, keepLocked, newId, newItem, pageCount, setLayout, setSlot, setBoard, slotsOn, spreadLabel, warnings,
 } from "./model";
 import { CheckDialog, NewBookDialog, PhoneDialog, Preview } from "./Overlays";
 import { Mini, PAGE_H, PAGE_W, SPINE_W, SpreadView, spreadWidth, type Editing, type SlotRef } from "./PageView";
-import { BackgroundsPanel, LayoutsPanel, PhotosPanel, TemplatesPanel, TextPanel, type Target } from "./Panels";
+import { BackgroundsPanel, LayoutsPanel, PhotosPanel, SizesPanel, TemplatesPanel, TextPanel, type Target } from "./Panels";
 import { type Account, localFiles, renamePhotos, useAccountPhotos, useBook, useUploads } from "./store";
 import { type AlignTo, type ColourButton, Toolbar } from "./Toolbar";
 import { useCanvas } from "./useCanvas";
@@ -31,6 +33,7 @@ const TOOLS = [
   { id: "templates", name: "Templates", icon: "templates" },
   { id: "elements", name: "Elements", icon: "elements" },
   { id: "layouts", name: "Layouts", icon: "layouts" },
+  { id: "sizes", name: "Sizes", icon: "rect" },
   { id: "backgrounds", name: "Backgrounds", icon: "background" },
   { id: "text", name: "Text", icon: "text" },
 ] as const satisfies readonly { id: string; name: string; icon: IconName }[];
@@ -38,8 +41,10 @@ const TOOLS = [
 type Tool = (typeof TOOLS)[number]["id"];
 
 export function Studio({ account, canLogIn }: { account: Account | null; canLogIn: boolean }) {
-  const { ready, save, book, past, canRedo, offer, answered, load, flush, bookId, commit, undo, redo, restore } = useBook(account);
+  const { ready, save, book, past, canRedo, offer, answered, load, flush, bookId, commit: record, undo, redo, restore } = useBook(account, () => blankBook("Our book", "classic"));
   const router = useRouter();
+  // Every change goes through here, so that a locked page cannot be altered by any panel or key.
+  const commit: typeof record = (label, change, merge) => record(label, (b) => keepLocked(b, change(b)), merge);
   const local = useUploads();
   const mine = useAccountPhotos(account?.photos ?? []);
   const add = account ? mine.add : local.add;
@@ -93,15 +98,28 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     router.push(bookId ? `/order?book=${bookId}` : "/order");
   }
 
-  async function startBook(title: string, template: Parameters<typeof emptyBook>[1]) {
+  /** The saved book's id, once everything is saved. Logging in comes first without an account. */
+  async function saved() {
+    if (!account && canLogIn) {
+      window.location.assign("/auth/return?to=/studio");
+      return null;
+    }
+    if (offer) {
+      say("First answer the question about the book on this computer.");
+      return null;
+    }
+    return (await flush()) ? bookId : null;
+  }
+
+  async function startBook(title: string, template: Parameters<typeof blankBook>[1]) {
     if (account) {
       await flush();
-      const result = await saveStudioBook(null, emptyBook(title, template)).catch(() => ({ error: "No connection. Try again." }));
+      const result = await saveStudioBook(null, blankBook(title, template)).catch(() => ({ error: "No connection. Try again." }));
       if ("error" in result) return say(result.error);
       window.location.assign(`/studio?book=${result.saved.id}`);
       return;
     }
-    commit("Started a new book", () => emptyBook(title, template));
+    commit("Started a new book", () => blankBook(title, template));
     setOverlay(null);
     setTool("photos");
     setView("spread");
@@ -111,13 +129,15 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
   }
 
   const [tool, setTool] = useState<Tool>("photos");
+  /** The panel folded away, to give the pages the whole width. */
+  const [shut, setShut] = useState(false);
   const [view, setView] = useState<"spread" | "all">("spread");
   const [chosen, setIndex] = useState(0);
   const [selection, setSelection] = useState<{ side: Side; slot: number | null }>({ side: 1, slot: null });
   const [both, setBoth] = useState(false);
   const [allPages, setAllPages] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [overlay, setOverlay] = useState<"phone" | "preview" | "history" | "new" | "check" | "order-check" | null>(null);
+  const [overlay, setOverlay] = useState<"phone" | "preview" | "history" | "new" | "check" | "order-check" | "download" | null>(null);
   const [guides, setGuides] = useState(false);
   const [notice, setNotice] = useState("");
   /** The key of the item the next chosen element will take the place of. */
@@ -170,11 +190,93 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     if (slot !== null) return place({ side: selection.side, slot }, id);
     for (const side of [selection.side, selection.side === 0 ? 1 : 0] as Side[]) {
       const p = spread.pages[side];
-      const count = isFront(index, side) ? 1 : slotCount(p);
+      const count = slotsOn(index, side, p);
       for (let i = 0; i < count; i++) if (!p.photos[i]) return place({ side, slot: i }, id);
+      const empty = p.items?.find((i) => i.fromLayout && !i.photo && !i.locked);
+      if (empty) return fillBox(side, empty.key, id);
     }
-    say("These pages are full. Click a photo on the page, then choose its replacement.");
+    void addPhoto(selection.side, id);
   }
+
+  /** Puts a photo straight on a page, in its own shape, wherever it is let go or else in the middle. */
+  async function addPhoto(side: Side, id: string, at?: { x: number; y: number }, file?: File) {
+    // A file that has just arrived is measured itself; the library has not caught up with it yet.
+    const src = photos.get(id);
+    const ratio = await new Promise<number>((done) => {
+      const url = file ? URL.createObjectURL(file) : (src?.thumb ?? src?.src);
+      if (!url) return done(4 / 3);
+      const image = new Image();
+      const finish = (r: number) => {
+        if (file) URL.revokeObjectURL(url);
+        done(r);
+      };
+      image.onload = () => finish(image.naturalWidth / image.naturalHeight || 4 / 3);
+      // HEIC and the like cannot be read here.
+      image.onerror = () => finish(4 / 3);
+      image.src = url;
+    });
+    const w = Math.round(ratio >= 1 ? 180 : 150 * ratio);
+    const h = Math.round(w / ratio);
+    const next = newItem("photo", spread.pages[side].items?.length ?? 0, { photo: id, w, h });
+    if (at) Object.assign(next, { x: at.x - w / 2, y: at.y - h / 2 });
+    commit("Added a photo", (b) => {
+      const added = editPage(b, index, [side], (p) => ({ ...p, items: [...(p.items ?? []), next] }));
+      return added.photoIds.includes(id) ? added : { ...added, photoIds: [id, ...added.photoIds] };
+    });
+    setSelection({ side, slot: null });
+    canvas.pick(side, next.key);
+  }
+
+  /** The page under a point of the board, and where on it, in page units. */
+  function pointOnBoard(event: DragEvent<HTMLElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / scale;
+    const y = (event.clientY - rect.top) / scale;
+    const side: Side = x < spreadWidth(index) / 2 ? 0 : 1;
+    const within = (n: number, max: number) => Math.min(max, Math.max(0, n));
+    return { side, x: within(x - (side ? spreadWidth(index) - PAGE_W : 0), PAGE_W), y: within(y, PAGE_H) };
+  }
+
+  /** A photo or file let go on bare page, where nothing else has taken it. */
+  function dropOnPage(event: DragEvent<HTMLElement>) {
+    if (event.defaultPrevented) return;
+    const { files } = event.dataTransfer;
+    const photo = event.dataTransfer.getData("text/nc-photo");
+    if (!files.length && !photo) return;
+    event.preventDefault();
+    const { side, ...at } = pointOnBoard(event);
+    if (photo) return void addPhoto(side, photo, at);
+    const file = files[0];
+    void addFiles(files, (id) => void addPhoto(side, id, at, file));
+  }
+
+  /** The first press on a layout’s photo space turns the page’s spaces into boxes, free to move. */
+  function free(side: Side, slot: number, event: PointerEvent<HTMLElement>) {
+    if (event.button !== 0) return;
+    const el = canvas.board.current?.querySelector<HTMLElement>(`.ppage[data-side="${side}"]`);
+    if (!el) return;
+    const area = el.getBoundingClientRect();
+    const k = area.width / PAGE_W;
+    const round = (n: number) => Math.round(n * 10) / 10;
+    // Measured from the middle, which a tilted frame keeps where it is.
+    const boxes = [...el.querySelectorAll<HTMLElement>(".pslot")].map((s) => {
+      const r = s.getBoundingClientRect();
+      const w = s.offsetWidth;
+      const h = s.offsetHeight;
+      return { x: round((r.left + r.width / 2 - area.left) / k - w / 2), y: round((r.top + r.height / 2 - area.top) / k - h / 2), w, h };
+    });
+    const page = spread.pages[side];
+    const template = TEMPLATES[book.template];
+    const next = freePage(page, boxes, isFront(index, side) ? { style: page.coverStyle ?? template.style, colour: template.arch } : undefined);
+    // The space pressed is gone before the click arrives, which would then land on the page and let go.
+    freeing.current = true;
+    window.addEventListener("pointerup", () => setTimeout(() => (freeing.current = false)), { once: true });
+    canvas.press(side, next.items![slot].key, event, () => {
+      setSelection({ side, slot: null });
+      commit("Freed the photo spaces", (b) => editPage(b, index, [side], () => next));
+    });
+  }
+  const freeing = useRef(false);
 
   /** Puts a photo in a photo box placed freely on the page. */
   function fillBox(side: Side, key: string, id: string) {
@@ -223,6 +325,31 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     setSelection(to);
   }
 
+  const [cutting, setCutting] = useState(false);
+
+  /** Adds a copy of the picked box's photo with its background removed, and puts it in the box. */
+  async function cutOut(side: Side, key: string, id: string) {
+    const photo = photos.get(id);
+    if (!photo) return;
+    setCutting(true);
+    say("Removing the background. The first time takes longer.");
+    try {
+      const { removeBackground } = await import("./cutout");
+      const blob = await removeBackground(photo.src);
+      const file = new File([blob], `${photo.name.replace(/\.\w+$/, "")} cut out.png`, { type: "image/png" });
+      await addFiles([file], (made) => {
+        fillBox(side, key, made);
+        // The new photo is looked at the same way as the one it came from.
+        commit("Removed a background", (b) => (b.crops?.[id] ? { ...b, crops: { ...b.crops, [made]: b.crops[id] } } : b));
+      });
+    } catch (error) {
+      console.error("[ncheta] background removal:", error);
+      say("The background couldn’t be removed. Check your connection and try again.");
+    } finally {
+      setCutting(false);
+    }
+  }
+
   function removePhoto() {
     if (slot === null || !slotPhoto) return;
     commit("Removed a photo from the page", (b) => editPage(b, index, [selection.side], (p) => setSlot(p, slot, null)));
@@ -265,16 +392,9 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
   function dropElement(event: DragEvent<HTMLElement>) {
     const element = elementsByIds([event.dataTransfer.getData(ELEMENT_DRAG)])[0];
     if (!element) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / scale;
-    const y = (event.clientY - rect.top) / scale;
-    const side: Side = x < spreadWidth(index) / 2 ? 0 : 1;
+    const { side, x, y } = pointOnBoard(event);
     const size = newItem(element.kind, 0, element.extra);
-    const within = (n: number, max: number) => Math.min(max, Math.max(0, n));
-    const at = {
-      x: within(x - (side ? spreadWidth(index) - PAGE_W : 0), PAGE_W) - size.w / 2,
-      y: within(y, PAGE_H) - size.h / 2,
-    };
+    const at = { x: x - size.w / 2, y: y - size.h / 2 };
     setReplacing(null);
     addItem(side, element.kind, { ...element.extra, ...inkFor(element, spread.pages[side]), ...at });
     if (element.kind === "photo") chooseTool("photos");
@@ -287,34 +407,37 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
 
   /* ---------- Pages ---------- */
 
-  function addPages() {
+  function addPages(after = index) {
     if (book.spreads.length >= MAX_SPREADS) return say("A book holds up to 80 pages.");
     const bg = TEMPLATES[book.template].page;
     commit("Added 2 pages", (b) => {
       const spreads = [...b.spreads];
-      spreads.splice(index + 1, 0, { id: newId(), pages: [blankPage("pair", bg), blankPage("full", bg)] });
+      spreads.splice(after + 1, 0, { id: newId(), pages: [blankPage("blank", bg), blankPage("blank", bg)] });
       return { ...b, spreads };
     });
-    setIndex(index + 1);
+    setIndex(after + 1);
     setSelection({ side: 0, slot: null });
     canvas.clear();
   }
 
-  function duplicate() {
-    if (cover) return say("The cover can’t be duplicated. Choose a pair of pages.");
+  function duplicate(of = index) {
+    if (of === 0) return say("The cover can’t be duplicated. Choose a pair of pages.");
     if (book.spreads.length >= MAX_SPREADS) return say("A book holds up to 80 pages.");
     commit("Duplicated pages", (b) => {
       const spreads = [...b.spreads];
-      spreads.splice(index + 1, 0, { ...structuredClone(b.spreads[index]), id: newId() });
+      spreads.splice(of + 1, 0, { ...structuredClone(b.spreads[of]), id: newId(), locked: undefined });
       return { ...b, spreads };
     });
-    setIndex(index + 1);
+    setIndex(of + 1);
+    canvas.clear();
   }
 
-  function removePages() {
-    if (cover) return say("A book needs its cover.");
+  function removePages(at = index) {
+    if (at === 0) return say("A book needs its cover.");
+    if (book.spreads[at].locked) return say("Unlock these pages before removing them.");
     if (book.spreads.length <= MIN_SPREADS) return say("A book needs at least 20 pages.");
-    commit(`Removed pages ${spreadLabel(index)}`, (b) => ({ ...b, spreads: b.spreads.filter((_, i) => i !== index) }));
+    commit(`Removed pages ${spreadLabel(at)}`, (b) => ({ ...b, spreads: b.spreads.filter((_, i) => i !== at) }));
+    canvas.clear();
     say("Pages removed. Undo brings them back.");
   }
 
@@ -328,9 +451,17 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     setIndex(to);
   }
 
+  function lockPages(at: number, locked: boolean) {
+    canvas.clear();
+    setIndex(at);
+    setSelection({ side: 1, slot: null });
+    commit(locked ? "Locked pages" : "Unlocked pages", (b) => ({ ...b, spreads: b.spreads.map((s, i) => (i === at ? { ...s, locked: locked || undefined } : s)) }));
+  }
+
   /* ---------- Tools ---------- */
 
   function chooseTool(id: Tool) {
+    setShut(false);
     if (id !== "elements") setReplacing(null);
     setTool(id);
     setView("spread");
@@ -407,7 +538,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
 
   useEffect(() => {
     function key(event: KeyboardEvent) {
-      if (overlay === "preview" || overlay === "phone" || overlay === "new" || overlay === "check" || overlay === "order-check") return;
+      if (overlay === "preview" || overlay === "phone" || overlay === "new" || overlay === "check" || overlay === "order-check" || overlay === "download") return;
       if (event.key === "Escape") setOverlay(null);
       const from = event.target as HTMLElement;
       if (from.isContentEditable || from.closest("input, textarea, select")) return;
@@ -420,6 +551,8 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
       } else if (mod && letter === "y") {
         event.preventDefault();
         redo();
+      } else if (spread.locked) {
+        return;
       } else if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
         if (canvas.picked) canvas.remove();
@@ -461,7 +594,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     return () => observer.disconnect();
   }, [view, ready]);
   // 168px is kept free for the insert buttons on both sides, 40px below for page names.
-  const fit = Math.max(0.3, Math.min((room.width - 168) / spreadWidth(index), (room.height - 40) / PAGE_H, 1.5));
+  const fit = Math.max(0.3, Math.min((room.width - 168) / spreadWidth(index), (room.height - 80) / PAGE_H, 1.5));
   const scale = fit * zoom;
 
   // Keep the open spread in sight in the bottom strip.
@@ -473,6 +606,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
   if (!ready) return <p className="studio-loading">Opening your book…</p>;
 
   const choose = (side: Side, s: number | null) => {
+    if (freeing.current) return;
     setSelection({ side, slot: s });
     canvas.clear();
   };
@@ -481,6 +615,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     side: selection.side,
     slot,
     select: choose,
+    free,
     drop,
     picked: canvas.picked,
     typing: canvas.typing,
@@ -503,6 +638,88 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
           {b.name}
         </button>
       ))}
+    </div>
+  );
+
+  function sheetBar(each: Spread, i: number) {
+    const name = i === 0 ? "Cover" : `Pages ${spreadLabel(i)}`;
+    const last = book.spreads.length - 1;
+    const button = (label: string, run: () => void, off = false) => (
+      <button type="button" className="bare" disabled={off} onClick={run}>
+        {label}
+      </button>
+    );
+    return (
+      <div className="sheet-bar" role="group" aria-label={`${name} actions`}>
+        <b>{name}</b>
+        {i > 0 ? button("↑ Up", () => move(i, i - 1), i === 1) : null}
+        {i > 0 ? button("↓ Down", () => move(i, i + 1), i === last) : null}
+        {button(each.locked ? "Unlock" : "Lock", () => lockPages(i, !each.locked))}
+        {i > 0 ? button("Duplicate", () => duplicate(i)) : null}
+        {i > 0 ? button("Delete", () => removePages(i)) : null}
+        {button("+ Add after", () => addPages(i))}
+      </div>
+    );
+  }
+
+  /** The open spread: the one that can be worked on. */
+  const activeSheet = () => (
+    <div className="canvas-inner">
+      {insertColumn(0)}
+      <div>
+        <div
+          className={canvas.busy ? "board dragging" : "board"}
+          ref={canvas.board}
+          onDrop={(e) => dropOnPage(e)}
+          style={{ width: spreadWidth(index) * scale, height: PAGE_H * scale }}
+          // Caught on the way in, so that a photo space under the pointer does not take it.
+          onDragOverCapture={(e) => e.dataTransfer.types.includes(ELEMENT_DRAG) && e.preventDefault()}
+          onDropCapture={(e) => {
+            if (!e.dataTransfer.types.includes(ELEMENT_DRAG)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            dropElement(e);
+          }}
+        >
+          <div className="scaled" style={{ transform: `scale(${scale})`, width: spreadWidth(index) }}>
+            <SpreadView spread={spread} index={index} book={book} photos={photos} editing={editing} />
+            {/* Drawn here and not by the page, so that they never print or show elsewhere. */}
+            {guides ? (
+              <div className="guides" aria-hidden="true">
+                {guideBoxes.map((g) => (
+                  <span key={g.side} className="safe" style={{ left: g.left, width: g.width, top: SAFE, height: PAGE_H - SAFE * 2 }} />
+                ))}
+                {cover ? null : <span className="gutter" style={{ left: PAGE_W - FOLD, width: FOLD * 2 }} />}
+              </div>
+            ) : null}
+          </div>
+          <Handles
+            ref={canvas.moveable}
+            target={canvas.picked?.id === "spine" ? null : canvas.target}
+            free={!!item}
+            box={canvas.box}
+            movable={!canvas.typing && !item?.locked}
+            resize={canvas.typing || item?.locked ? "none" : resize}
+            onBusy={canvas.setBusy}
+            onChange={(next) => canvas.place(next)}
+          />
+        </div>
+        <div className="page-names" style={{ gap: cover ? SPINE_W * scale : 0 }}>
+          {names.map((name, side) => (
+            <button
+              key={name}
+              type="button"
+              className={selection.side === side ? "mono on" : "mono"}
+              style={{ width: PAGE_W * scale }}
+              aria-pressed={selection.side === side}
+              onClick={() => choose(side as Side, null)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      {insertColumn(1)}
     </div>
   );
 
@@ -595,6 +812,9 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
           <Icon name="eye" />
           Preview
         </button>
+        <button type="button" className="cta2" onClick={() => setOverlay("download")}>
+          Download
+        </button>
         <button type="button" className="cta" onClick={() => order()}>
           Order
         </button>
@@ -603,14 +823,14 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
       <div className="work">
         <nav className="rail" aria-label="Studio tools">
           {TOOLS.map((t) => (
-            <button key={t.id} type="button" className={tool === t.id && view === "spread" ? "ri on" : "ri"} aria-pressed={tool === t.id && view === "spread"} onClick={() => chooseTool(t.id)}>
+            <button key={t.id} type="button" className={tool === t.id && view === "spread" ? "ri on" : "ri"} aria-pressed={tool === t.id && view === "spread"} onClick={() => (tool === t.id && view === "spread" && !shut ? setShut(true) : chooseTool(t.id))}>
               <Icon name={t.icon} size={22} />
               {t.name}
             </button>
           ))}
         </nav>
 
-        {view === "spread" ? (
+        {view === "spread" && !shut ? (
           <aside className="panel" aria-label={TOOLS.find((t) => t.id === tool)!.name}>
             {tool === "photos" ? <PhotosPanel book={book} library={library} onFiles={(files) => addFiles(files)} onPhone={() => setOverlay("phone")} onPick={pick} onFill={() => commit("Filled empty spaces", autoFill)} /> : null}
             {tool === "templates" ? (
@@ -637,6 +857,22 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
                 current={spread.pages[layoutSide].layout}
                 onApply={(id) => {
                   commit("Changed layout", (b) => editPage(b, index, target === "both" ? [0, 1] : [layoutSide], (p) => setLayout(p, id)));
+                  setSelection({ side: layoutSide, slot: null });
+                }}
+              />
+            ) : null}
+            {tool === "sizes" ? (
+              <SizesPanel
+                spread={index}
+                target={target}
+                onTarget={(t) => {
+                  setBoth(t === "both");
+                  if (t !== "both") setSelection({ side: t === "left" ? 0 : 1, slot: null });
+                }}
+                current={spread.pages[layoutSide].board}
+                onApply={(board) => {
+                  canvas.clear();
+                  commit("Changed page size", (b) => editPage(b, index, target === "both" ? [0, 1] : [layoutSide], (p) => setBoard(p, board)));
                   setSelection({ side: layoutSide, slot: null });
                 }}
               />
@@ -696,62 +932,25 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
                   if (!(e.target as HTMLElement).closest(".pspread, .ins, .page-names, .moveable-control-box")) canvas.clear();
                 }}
               >
-                <div className="canvas-inner">
-                  {insertColumn(0)}
-                  <div>
-                    <div
-                      className="board"
-                      ref={canvas.board}
-                      style={{ width: spreadWidth(index) * scale, height: PAGE_H * scale }}
-                      // Caught on the way in, so that a photo space under the pointer does not take it.
-                      onDragOverCapture={(e) => e.dataTransfer.types.includes(ELEMENT_DRAG) && e.preventDefault()}
-                      onDropCapture={(e) => {
-                        if (!e.dataTransfer.types.includes(ELEMENT_DRAG)) return;
-                        e.preventDefault();
-                        e.stopPropagation();
-                        dropElement(e);
-                      }}
-                    >
-                      <div className="scaled" style={{ transform: `scale(${scale})`, width: spreadWidth(index) }}>
-                        <SpreadView spread={spread} index={index} book={book} photos={photos} editing={editing} />
-                        {/* Drawn here and not by the page, so that they never print or show elsewhere. */}
-                        {guides ? (
-                          <div className="guides" aria-hidden="true">
-                            {guideBoxes.map((g) => (
-                              <span key={g.side} className="safe" style={{ left: g.left, width: g.width, top: SAFE, height: PAGE_H - SAFE * 2 }} />
-                            ))}
-                            {cover ? null : <span className="gutter" style={{ left: PAGE_W - FOLD, width: FOLD * 2 }} />}
-                          </div>
-                        ) : null}
+                {/* One spread at a time: the strip below is where the others are chosen. */}
+                <section className="onsheet" aria-label={cover ? "Cover" : `Pages ${spreadLabel(index)}`}>
+                  {sheetBar(spread, index)}
+                  {spread.locked ? (
+                    <>
+                      <p className="lockbar">
+                        <Icon name="lock" size={16} />
+                        These pages are locked. Unlock them to make changes.
+                      </p>
+                      <div className="sheet-still" style={{ width: spreadWidth(index) * scale, height: PAGE_H * scale }}>
+                        <span style={{ transform: `scale(${scale})`, width: spreadWidth(index) }}>
+                          <SpreadView spread={spread} index={index} book={book} photos={photos} />
+                        </span>
                       </div>
-                      <Handles
-                        ref={canvas.moveable}
-                        target={canvas.picked?.id === "spine" ? null : canvas.target}
-                        free={!!item}
-                        box={canvas.box}
-                        movable={!canvas.typing && !item?.locked}
-                        resize={canvas.typing || item?.locked ? "none" : resize}
-                        onBusy={canvas.setBusy}
-                        onChange={(next) => canvas.place(next)}
-                      />
-                    </div>
-                    <div className="page-names" style={{ gap: cover ? SPINE_W * scale : 0 }}>
-                      {names.map((name, side) => (
-                        <button
-                          key={name}
-                          type="button"
-                          className={selection.side === side ? "mono on" : "mono"}
-                          style={{ width: PAGE_W * scale }}
-                          aria-pressed={selection.side === side}
-                          onClick={() => choose(side as Side, null)}
-                        >
-                          {name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {insertColumn(1)}
-                </div>
+                    </>
+                  ) : (
+                    activeSheet()
+                  )}
+                </section>
               </div>
               {canvas.target && canvas.picked && !canvas.busy ? (
                 <Toolbar
@@ -769,7 +968,18 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
                       ? { name: item.name!, colours: item.colours, onColours: (colours, merge) => canvas.changeItem(canvas.picked!.side, item.key, { colours }, merge && `${merge}-sticker`, "Changed a colour") }
                       : undefined
                   }
-                  opacity={item && item.kind !== "text" && item.kind !== "photo" && item.kind !== "qr" ? { value: item.opacity ?? 1, onChange: (opacity) => canvas.changeItem(canvas.picked!.side, item.key, { opacity }, "opacity") } : undefined}
+                  flip={
+                    item && ["photo", "shape", "line", "sticker"].includes(item.kind)
+                      ? {
+                          x: !!item.flipX,
+                          y: !!item.flipY,
+                          onFlip: (axis) => canvas.changeItem(canvas.picked!.side, item.key, axis === "x" ? { flipX: !item.flipX || undefined } : { flipY: !item.flipY || undefined }, undefined, "Flipped"),
+                        }
+                      : undefined
+                  }
+                  cutOut={photoBox?.photo && photos.has(photoBox.photo) ? { busy: cutting, run: () => cutOut(canvas.picked!.side, photoBox.key, photoBox.photo!) } : undefined}
+                  // A code must stay solid to scan.
+                  opacity={item && item.kind !== "qr" ? { value: item.opacity ?? 1, onChange: (opacity) => canvas.changeItem(canvas.picked!.side, item.key, { opacity }, "opacity") } : undefined}
                   onReplace={
                     item && item.kind !== "text"
                       ? () => {
@@ -842,10 +1052,10 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
                   </p>
                 </div>
                 <div className="actions">
-                  <button type="button" className="mini" onClick={duplicate}>
+                  <button type="button" className="mini" onClick={() => duplicate()}>
                     Duplicate
                   </button>
-                  <button type="button" className="mini dark" onClick={addPages}>
+                  <button type="button" className="mini dark" onClick={() => addPages()}>
                     <Icon name="plus" size={16} />
                     Add pages
                   </button>
@@ -895,7 +1105,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
           <div className="strip">
             <div className="sbar">
               <button type="button" className={view === "spread" ? "mini dark" : "mini"} aria-pressed={view === "spread"} onClick={() => setView("spread")}>
-                One spread
+                Editor
               </button>
               <button type="button" className={view === "all" ? "mini dark" : "mini"} aria-pressed={view === "all"} onClick={() => setView("all")}>
                 All pages
@@ -945,14 +1155,14 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
                 ))}
               </div>
               <div className="page-actions">
-                <button type="button" className="mini dark" onClick={addPages}>
+                <button type="button" className="mini dark" onClick={() => addPages()}>
                   <Icon name="plus" size={16} />
                   Add pages
                 </button>
-                <button type="button" className="mini" disabled={cover} onClick={duplicate}>
+                <button type="button" className="mini" disabled={cover} onClick={() => duplicate()}>
                   Duplicate
                 </button>
-                <button type="button" className="mini danger" disabled={cover} onClick={removePages}>
+                <button type="button" className="mini danger" disabled={cover} onClick={() => removePages()}>
                   <Icon name="trash" size={16} />
                   Remove
                 </button>
@@ -972,6 +1182,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
           onClose={() => setOverlay(null)}
         />
       ) : null}
+      {overlay === "download" ? <DownloadDialog ready={saved} onClose={() => setOverlay(null)} /> : null}
       {overlay === "new" ? (
         <NewBookDialog current={book.template} keeps={!!account} onClose={() => setOverlay(null)} onStart={startBook} />
       ) : null}

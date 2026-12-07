@@ -27,6 +27,8 @@ export type ToolbarProps = {
   sticker?: { name: string; colours: Recolour | undefined; onColours: (colours: Recolour | undefined, merge?: string) => void };
   opacity?: { value: number; onChange: (value: number) => void };
   onReplace?: () => void;
+  flip?: { x: boolean; y: boolean; onFlip: (axis: "x" | "y") => void };
+  cutOut?: { busy: boolean; run: () => void };
   onForward?: () => void;
   onBackward?: () => void;
   onDuplicate?: () => void;
@@ -167,7 +169,7 @@ function StickerColours({ name, colours, onColours }: NonNullable<ToolbarProps["
   );
 }
 
-export function Toolbar({ ref, style, text, colours, sticker, opacity, onReplace, onForward, onBackward, onDuplicate, onReset, onDelete, onAlign, locked, onLock }: ToolbarProps) {
+export function Toolbar({ ref, style, text, colours, sticker, opacity, onReplace, flip, cutOut, onForward, onBackward, onDuplicate, onReset, onDelete, onAlign, locked, onLock }: ToolbarProps) {
   const points = text ? Math.round(text.units * POINTS_PER_UNIT) : 0;
   const sizes = SIZES.includes(points) ? SIZES : [...SIZES, points].sort((a, b) => a - b);
   // A locked item offers only to be unlocked or copied.
@@ -243,7 +245,22 @@ export function Toolbar({ ref, style, text, colours, sticker, opacity, onReplace
           Replace
         </button>
       ) : null}
-      {text || colours?.length || sticker || opacity || onReplace ? <span className="ft-line" /> : null}
+      {flip ? (
+        <>
+          <button type="button" className="ft all" aria-pressed={flip.x} onClick={() => flip.onFlip("x")}>
+            Flip ↔
+          </button>
+          <button type="button" className="ft all" aria-pressed={flip.y} onClick={() => flip.onFlip("y")}>
+            Flip ↕
+          </button>
+        </>
+      ) : null}
+      {cutOut ? (
+        <button type="button" className="ft all" disabled={cutOut.busy} onClick={cutOut.run}>
+          {cutOut.busy ? "Removing…" : "Remove background"}
+        </button>
+      ) : null}
+      {text || colours?.length || sticker || opacity || onReplace || flip ? <span className="ft-line" /> : null}
       {onForward ? <Tool icon="forward" name="Bring forward" onClick={onForward} /> : null}
       {onBackward ? <Tool icon="backward" name="Send backward" onClick={onBackward} /> : null}
       {onDuplicate ? <Tool icon="duplicate" name="Duplicate" onClick={onDuplicate} /> : null}

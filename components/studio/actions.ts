@@ -60,7 +60,12 @@ export function pageParts(page: Page, front: boolean, template: TemplateId, back
 
 /** Photo corners sit on the layout's photos; the other decorations are items. */
 export function toggleGraphic(page: Page, id: GraphicId): Page {
-  if (id === "corners") return { ...page, graphics: page.graphics.includes(id) ? [] : [id] };
+  if (id === "corners") {
+    const on = !page.graphics.includes(id);
+    // With no layout spaces left, the corners go on the boxes that came from them.
+    const items = page.items?.map((i) => (i.fromLayout && (on ? !i.edge : i.edge === "corners") ? { ...i, edge: on ? "corners" : undefined, fill: on ? (page.cornerColour ?? "#000000") : undefined } : i));
+    return { ...page, graphics: on ? [id] : [], items };
+  }
   const there = page.items?.some((i) => i.kind === "mark" && i.name === id);
   return { ...page, items: there ? page.items!.filter((i) => !(i.kind === "mark" && i.name === id)) : [...(page.items ?? []), markItem(id, isDark(page.bg))] };
 }

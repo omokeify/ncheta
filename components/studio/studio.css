@@ -58,22 +58,9 @@
 .studio .schip.on { background: #243838; border-color: #243838; color: #B2FA63; }
 .studio .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .studio .tcard { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; text-align: left; font-size: 13px; font-weight: 700; }
-.studio .swatch { position: relative; display: flex; align-items: flex-end; aspect-ratio: 4 / 3; padding: 8px; border: 1px solid #D9DDD6; border-radius: 8px; }
-.studio .swatch .shape { width: 30px; height: 40px; border-radius: 999px 999px 0 0; }
-.studio .swatch.sw-oval .shape { border-radius: 50%; }
-.studio .swatch.sw-window .shape { position: absolute; inset: 18px 10px 22px; width: auto; height: auto; border: 2px solid #fff; border-radius: 6px; }
-.studio .swatch.sw-band .shape { position: absolute; inset: 26% 0 28%; width: auto; height: auto; border-radius: 0; }
-.studio .swatch.sw-column .shape { position: absolute; inset: 0 52% 0 0; width: auto; height: auto; border-radius: 7px 0 0 7px; }
-.studio .swatch.sw-column .aa { left: auto; right: 8px; }
-.studio .swatch.sw-window .aa, .studio .swatch.sw-band .aa { top: auto; bottom: 0; font-size: 15px; }
-.studio .swatch .aa { position: absolute; left: 8px; top: 4px; font-size: 20px; line-height: 1.4; }
-.studio .swatch.sw-circle .shape { height: 30px; border-radius: 50%; }
-.studio .swatch.sw-frame .shape { position: absolute; inset: 30px 22px 10px; width: auto; height: auto; border-radius: 0; }
-.studio .swatch.sw-split .shape { position: absolute; inset: 0 0 45% 0; width: auto; height: auto; border-radius: 7px 7px 0 0; }
-.studio .swatch.sw-split .aa { top: auto; bottom: 4px; }
-.studio .swatch.sw-full .shape { position: absolute; inset: 5px; width: auto; height: auto; border-radius: 4px; opacity: .45; }
-.studio .swatch.sw-full .aa { z-index: 1; top: auto; bottom: 8px; left: 14px; }
-.studio .tick { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: #243838; color: #B2FA63; display: grid; place-items: center; }
+.studio .swatch { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid #D9DDD6; border-radius: 8px; pointer-events: none; }
+.studio .swatch .ppage { text-align: left; }
+.studio .tick { z-index: 6; position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: #243838; color: #B2FA63; display: grid; place-items: center; }
 .studio .tcard[aria-pressed="true"] .swatch, .studio .lcard[aria-pressed="true"] { border: 2px solid #243838; box-shadow: 0 0 0 1px #243838; }
 .studio .lcard { display: flex; flex-direction: column; gap: 3px; aspect-ratio: 4 / 3; padding: 8px; border: 1px solid #D9DDD6; border-radius: 8px; background: #fff; }
 .studio .lgrid { flex: 3; display: grid; gap: 3px; width: 100%; min-height: 0; }
@@ -144,9 +131,15 @@
 /* ---------- Stage ---------- */
 .studio .stage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .studio .warnbar { margin: 12px 20px 0; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: #FFE6D4; color: #9A4E00; font-size: 14px; font-weight: 600; }
-/* The top padding is the toolbar’s strip. */
-.studio .canvas { flex: 1; min-height: 0; margin: 0 20px 20px; padding-top: 64px; overflow: auto; display: flex; }
-.studio .canvas-inner { margin: auto; display: flex; align-items: center; gap: 16px; }
+/* The top margin is the toolbar’s strip, which pages scrolled past it stay out of. */
+.studio .canvas { flex: 1; min-height: 0; margin: 64px 20px 12px; overflow: auto; display: flex; }
+.studio .onsheet { margin: auto; display: flex; flex-direction: column; align-items: center; }
+.studio .sheet-bar { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; font-size: 13px; }
+.studio .sheet-bar b { margin-right: 8px; }
+.studio .canvas-inner { display: flex; align-items: center; gap: 16px; }
+.studio .sheet-still { display: flex; align-items: flex-start; overflow: hidden; background: #fff; box-shadow: 0 20px 44px rgba(36,56,56,.22); }
+.studio .sheet-still > span { display: block; flex: none; transform-origin: top left; pointer-events: none; }
+.studio .lockbar { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #9A4E00; }
 .studio .board { position: relative; }
 .studio .board .moveable-control-box { z-index: 20 !important; --moveable-color: #7B61FF; }
 .studio .scaled { transform-origin: top left; }
@@ -205,6 +198,7 @@
 .studio .add-heading { font-size: 22px !important; font-weight: 700 !important; }
 .studio .add-subheading { font-size: 16px !important; font-weight: 700 !important; }
 .studio .add-body { font-size: 13px !important; }
+.studio .text-adds button[aria-pressed="true"] { border: 2px solid #243838; background: #E5FDCB; }
 
 /* Print safety guides, over the pages while editing */
 .studio .guides { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
@@ -376,6 +370,24 @@
 .edge-corners::before { content: ""; position: absolute; inset: -4px; z-index: 1; pointer-events: none; background: linear-gradient(135deg, var(--edge, #243838) 11px, transparent 0) top left, linear-gradient(225deg, var(--edge, #243838) 11px, transparent 0) top right, linear-gradient(45deg, var(--edge, #243838) 11px, transparent 0) bottom left, linear-gradient(315deg, var(--edge, #243838) 11px, transparent 0) bottom right; background-size: 22px 22px; background-repeat: no-repeat; }
 .edge-corners.item-photo { overflow: visible; }
 .item-photo .cut { overflow: hidden; border-radius: inherit; }
+.item.flip-x > :not(.drop-hint, .low) { scale: -1 1; }
+.item.flip-y > :not(.drop-hint, .low) { scale: 1 -1; }
+.item.flip-x.flip-y > :not(.drop-hint, .low) { scale: -1 -1; }
+
+/* Pages with no layout, and the photo boxes freed from one */
+.ppage.blank .pfoot { margin-top: auto; position: relative; z-index: 2; }
+.item-photo.under { z-index: 1; }
+.item-photo.under.blank .cut.blank { background: #E3DDFF; }
+.item-photo.round-arch { border-radius: 999px 999px 0 0; }
+.item-photo.round-oval { border-radius: 50%; }
+.item-photo.round-rounded { border-radius: 16px; }
+.ppage.front.cover-full .item-photo.under:not(.blank)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.35), transparent 35%, transparent 50%, rgba(0,0,0,.65)); pointer-events: none; }
+.board-mask, .board-edge { position: absolute; z-index: 5; pointer-events: none; }
+.board-mask { background: #fff; }
+/* The outline is for designing only. */
+.studio .board .board-edge { outline: 1px solid #C9CEC6; }
+/* While something is being dragged it may cross onto the facing page. */
+.studio .board.dragging .ppage { overflow: visible; }
 
 .ppage .obj { cursor: move; touch-action: none; user-select: none; }
 .obj:hover:not(.picked) { outline: 1px dashed #7B61FF; outline-offset: 2px; }

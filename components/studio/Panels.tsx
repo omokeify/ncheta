@@ -5,10 +5,13 @@
 import { type ChangeEvent, useState } from "react";
 import { FONTS, PATTERNS, type PatternId, patternImage } from "./assets";
 import { ColourPicker } from "./colours";
+import { COVERS, SAMPLES } from "./covers";
+import { PAGE_H, PAGE_W, SinglePage } from "./PageView";
+import { Scaled } from "../phone/Scaled";
 import { Icon } from "./icons";
 import {
   type Book, type Category, type CoverStyle, type LayoutId, type Page, type Photo, type Side, type TemplateId,
-  CATEGORIES, COVER_STYLES, LAYOUTS, TEMPLATES, isDark, isFront, usage,
+  CATEGORIES, COVER_STYLES, LAYOUTS, SIZES, TEMPLATES, boardFor, isDark, isFront, usage,
 } from "./model";
 import { useOfferedTemplates } from "./templates-off";
 
@@ -91,7 +94,7 @@ export function PhotosPanel({ book, library, onFiles, onPhone, onPick, onFill }:
         ))}
       </ul>
       {shown.length ? null : <p className="hint">{unusedOnly ? "No unused photos here." : "No photos yet. Add some from your computer, or choose from the Library."}</p>}
-      <p className="hint">Drag a photo onto a space, or click one to place it. The number shows how many times it’s used.</p>
+      <p className="hint">Drag a photo anywhere on a page, or click one to add it. The number shows how many times it’s used.</p>
     </>
   );
 }
@@ -104,7 +107,7 @@ export function TemplatesPanel({ current, coverStyle, onApply, onCoverStyle, onN
   return (
     <>
       <p className="ptitle">Templates</p>
-      <p className="hint">Changing the template keeps your photos, text and stickers and re-lays every page.</p>
+      <p className="hint">Changing the template keeps your photos, text and stickers. It re-lays pages that use a layout; blank pages stay blank.</p>
       <button type="button" className="mini" onClick={onNewBook}>
         <Icon name="plus" size={16} />
         Start a new book
@@ -114,12 +117,11 @@ export function TemplatesPanel({ current, coverStyle, onApply, onCoverStyle, onN
         {list.map((id) => {
           const t = TEMPLATES[id];
           return (
-            <button key={id} type="button" className="tcard" aria-pressed={id === current} onClick={() => onApply(id)}>
-              <span className={`swatch sw-${t.style}`} style={{ backgroundColor: t.cover, backgroundImage: t.coverPattern ? patternImage(t.coverPattern, isDark(t.cover)) : undefined }}>
-                <span className="shape" style={{ background: t.arch }} />
-                <span className="aa" style={{ fontFamily: FONTS[t.font].family, color: isDark(t.cover) ? "#fff" : "#000" }}>
-                  Aa
-                </span>
+            <button key={id} type="button" className="tcard" aria-label={t.name} aria-pressed={id === current} onClick={() => onApply(id)}>
+              <span className="swatch">
+                <Scaled width={PAGE_W} height={PAGE_H}>
+                  <SinglePage index={0} side={1} book={COVERS[id]} photos={SAMPLES} />
+                </Scaled>
                 {id === current ? (
                   <span className="tick">
                     <Icon name="check" size={14} />
@@ -144,7 +146,7 @@ export type Target = "left" | "right" | "both";
 const GROUPS = [1, 2, 3, 4, "5+", "Text"] as const;
 
 export function LayoutsPanel({ spread, target, onTarget, current, onApply }: { spread: number; target: Target; onTarget: (t: Target) => void; current: LayoutId; onApply: (id: LayoutId) => void }) {
-  const [group, setGroup] = useState<(typeof GROUPS)[number]>(LAYOUTS[current].group);
+  const [group, setGroup] = useState<(typeof GROUPS)[number]>(LAYOUTS[current].group || 1);
   const cover = spread === 0;
   return (
     <>
@@ -160,6 +162,9 @@ export function LayoutsPanel({ spread, target, onTarget, current, onApply }: { s
         ]}
       />
       {cover ? <p className="hint">The front cover has its own design. Layouts here change the back cover.</p> : null}
+      <button type="button" className="mini" aria-pressed={current === "blank"} onClick={() => onApply("blank")}>
+        Blank page, no photo spaces
+      </button>
       <Chips value={group} options={GROUPS} onChange={setGroup} />
       <div className="cards">
         {(Object.keys(LAYOUTS) as LayoutId[])
@@ -179,6 +184,54 @@ export function LayoutsPanel({ spread, target, onTarget, current, onApply }: { s
           })}
       </div>
       <p className="hint">Photos move into the new layout in the same order. Nothing is deleted.</p>
+    </>
+  );
+}
+
+/* ---------- Sizes ---------- */
+
+export function SizesPanel({ spread, target, onTarget, current, onApply }: { spread: number; target: Target; onTarget: (t: Target) => void; current: Page["board"]; onApply: (board: Page["board"]) => void }) {
+  const [width, setWidth] = useState("10");
+  const [height, setHeight] = useState("15");
+  const cover = spread === 0;
+  const valid = +width >= 3 && +height >= 3;
+  const is = (w: number, h: number) => current?.w === w && current.h === h;
+  const names: { id: Target; name: string; disabled?: boolean }[] = [
+    { id: "left", name: "Left page" },
+    { id: "right", name: "Right page", disabled: cover },
+    { id: "both", name: "Both", disabled: cover },
+  ];
+  return (
+    <>
+      <p className="ptitle">Sizes</p>
+      <p className="hint">Design a poster, card or post on a page of your book. The page starts blank, with white paper round your design.</p>
+      <Segmented label="Which page" value={target} onChange={onTarget} options={names} />
+      {cover ? <p className="hint">The front cover has its own design. Sizes here change the back cover.</p> : null}
+      <div className="text-adds">
+        <button type="button" aria-pressed={!current} onClick={() => onApply(undefined)}>
+          Whole page · 28 × 21 cm
+        </button>
+        {SIZES.map((s) => (
+          <button key={s.name} type="button" aria-pressed={is(s.w, s.h)} onClick={() => onApply({ w: s.w, h: s.h })}>
+            {s.name}
+          </button>
+        ))}
+      </div>
+      <p className="el-title">Your own size, in cm</p>
+      <div className="two">
+        <label className="field">
+          Width
+          <input type="number" min={3} max={200} step={0.1} value={width} onChange={(e) => setWidth(e.target.value)} />
+        </label>
+        <label className="field">
+          Height
+          <input type="number" min={3} max={200} step={0.1} value={height} onChange={(e) => setHeight(e.target.value)} />
+        </label>
+      </div>
+      <button type="button" className="mini dark" disabled={!valid} onClick={() => onApply(boardFor(+width, +height))}>
+        Use this size
+      </button>
+      <p className="hint">Sizes bigger than the page are shrunk to fit it, keeping their shape.</p>
     </>
   );
 }

@@ -79,7 +79,7 @@ function worthBringing(book: Book) {
   return book.title !== sampleBook().title || book.photoIds.some((id) => id.startsWith("up-"));
 }
 
-export function useBook(account: Account | null) {
+export function useBook(account: Account | null, fresh: () => Book = () => emptyBook("Our book", "classic")) {
   const [state, dispatch] = useReducer(reducer, null, () => ({ past: [], present: { book: sampleBook(), label: "Opened", at: 0 }, future: [] }) as State);
   const [ready, setReady] = useState(false);
   const [save, setSave] = useState<SaveState>({ state: "saved" });
@@ -105,7 +105,7 @@ export function useBook(account: Account | null) {
       book = upgrade(from.book);
       stored.current = book;
     } else {
-      book = emptyBook("Our book", "classic");
+      book = fresh();
       const here = localBook();
       if (here && worthBringing(here)) setOffer(here);
     }

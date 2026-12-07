@@ -199,7 +199,11 @@ function shrink(source: CanvasImageSource, width: number, height: number) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
-  canvas.getContext("2d")!.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const context = canvas.getContext("2d")!;
+  // See-through parts would otherwise come out black in a JPEG.
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.8));
 }
 

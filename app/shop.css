@@ -233,3 +233,9 @@ label.choice { display: flex; gap: 14px; align-items: flex-start; padding: 14px 
 .code-form input { flex: 1; min-width: 0; height: 44px; border: 1.5px solid #8A9494; border-radius: 8px; padding: 0 12px; font: inherit; text-transform: uppercase; }
 .code-form .form-error { flex-basis: 100%; margin: 0; }
 .adm-preview { width: 100%; max-width: 640px; height: 520px; border: 1px solid #D9DDD6; border-radius: 12px; background: #fff; }
+
+/* Template previews in the console. */
+.tpl-preview { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tpl-page { border: 1px solid #D9DDD6; border-radius: 6px; overflow: hidden; line-height: normal; pointer-events: none; }
+.tpl-more { align-self: flex-start; border: 0; padding: 4px 0; background: none; cursor: pointer; font: 700 14px var(--font-sans); text-decoration: underline; }
+.tpl-inside { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }

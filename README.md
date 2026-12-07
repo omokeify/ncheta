@@ -36,6 +36,25 @@ library is stand-in stock photos, and the QR codes and book ID on pages are plac
 ordered. “From phone” works when logged in. The order total is not shown. The code is in
 `components/studio/`.
 
+New books and new pages in the desktop editor start blank, for free design: a photo clicked or dropped
+on bare page is placed freely, and can cross to the facing page. Layouts are optional starting points.
+The first press on a layout’s photo space turns that page’s spaces into ordinary boxes (`freePage` in
+`model.ts`) to move, resize, turn, layer or delete; choosing a layout again takes them back. The phone
+designer still starts from layouts.
+
+The desktop editor shows one spread at a time, chosen in the strip below, with move, lock, duplicate,
+delete and add above it. A locked spread cannot be changed there until unlocked (the phone designer does not enforce
+this). Picked objects can be flipped and made see-through. Clicking the open tool folds its panel away.
+
+**Sizes** gives a page its own shape (poster, invitation, card, social post or a typed size) with white
+paper round it; it is still a page of the 28 × 21 cm book. **Remove background** on a photo runs MODNet
+(Apache 2.0) in the browser: the photo is not sent anywhere, and the model (about 25 MB) comes from
+Hugging Face on first use. It is made for photos of people.
+
+**Download** charges ₦50 through Paystack, then shows the print sheets to save as PDF (pages and cover),
+without QR codes. Nothing is stored: `lib/server/download.ts` asks Paystack what the payment was for.
+A payment covers the book as it was saved when paid. Desktop only. Not yet run against real Paystack.
+
 Elements can be clicked or dragged onto a page. A picked item can be copied and pasted (Ctrl+C,
 Ctrl+V, across pages), lined up with the page, and locked. “Guides” shows where words are safe from
 trimming and the fold, and “Check book” (also run on Order) lists empty photo spaces, photos that may

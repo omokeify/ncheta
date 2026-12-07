@@ -291,7 +291,7 @@ export function LayoutSheet({
   pages: { name: string; run: () => void; off: boolean }[];
   onClose: () => void;
 }) {
-  const [group, setGroup] = useState<(typeof GROUPS)[number]>(() => String(page ? LAYOUTS[page.layout].group : 1) as (typeof GROUPS)[number]);
+  const [group, setGroup] = useState<(typeof GROUPS)[number]>(() => String((page && LAYOUTS[page.layout].group) || 1) as (typeof GROUPS)[number]);
   return (
     <Sheet title="Layout" onClose={onClose}>
       {sides.length > 1 ? <Chips label="Which page" options={sides.map(([s, name]) => [String(s), name])} value={String(side)} onPick={(s) => onSide(Number(s) as 0 | 1)} /> : null}

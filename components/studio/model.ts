@@ -22,6 +22,8 @@ export type Page = {
   graphics: GraphicId[];
   /** The page’s own QR code, bottom corner. Others are items. */
   qr: boolean;
+  /** A smaller shape designed within the page, such as an invitation, in page units. Round it is white paper. */
+  board?: { w: number; h: number };
   // Added after the first version, so books saved before then lack them.
   pattern?: PatternId;
   /** Things placed freely on the page, back to front. */
@@ -82,6 +84,15 @@ export type Item = {
   edge?: string;
   /** Held where it is: it cannot be moved, changed or deleted until unlocked. */
   locked?: boolean;
+  /** A photo box that began as a layout’s space: choosing another layout takes it back. */
+  fromLayout?: boolean;
+  /** Drawn beneath the page’s own words, where the layout had it. Cleared when brought forward. */
+  under?: boolean;
+  /** Mirrored left to right, or top to bottom. */
+  flipX?: boolean;
+  flipY?: boolean;
+  /** Corners rounded as the layout drew them. */
+  round?: "arch" | "oval" | "rounded";
 };
 
 type Sticker = { key: string; name: string; x: number; y: number; size: number; turn: number };
@@ -116,7 +127,8 @@ export const FILTERS = {
 
 export type FilterId = keyof typeof FILTERS;
 
-export type Spread = { id: string; pages: [Page, Page] };
+/** `locked`: held as it is in the desktop editor until unlocked. */
+export type Spread = { id: string; pages: [Page, Page]; locked?: boolean };
 
 export type Book = {
   title: string;
@@ -140,7 +152,7 @@ export type Side = 0 | 1;
 /* ---------- Layouts ---------- */
 
 type Cell = [column: number, row: number, columns?: number, rows?: number];
-export type Layout = { group: 1 | 2 | 3 | 4 | "5+" | "Text"; cols: string; rows: string; cells: Cell[]; bleed?: boolean; shape?: "circle" | "arch" | "polaroid" | "oval" | "rounded" | "matted" };
+export type Layout = { group: 0 | 1 | 2 | 3 | 4 | "5+" | "Text"; cols: string; rows: string; cells: Cell[]; bleed?: boolean; shape?: "circle" | "arch" | "polaroid" | "oval" | "rounded" | "matted" };
 
 const layout = (group: Layout["group"], cols: string, rows: string, cells: Cell[], extra: Partial<Layout> = {}): Layout => ({ group, cols, rows, cells, ...extra });
 
@@ -148,6 +160,8 @@ const GRID_2X2: Cell[] = [[1, 1], [2, 1], [1, 2], [2, 2]];
 const GRID_3X2: Cell[] = [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2]];
 
 export const LAYOUTS = {
+  /** No photo spaces at all: everything on the page is placed freely. */
+  blank: layout(0, "1fr", "1fr", []),
   full: layout(1, "1fr", "1fr", [[1, 1]]),
   bleed: layout(1, "1fr", "1fr", [[1, 1]], { bleed: true }),
   band: layout(1, "1fr", "1fr 3fr 1fr", [[1, 2]]),
@@ -386,8 +400,11 @@ export const pageCount = (book: Book) => (book.spreads.length - 1) * 2;
 /** The front cover has its own fixed design. */
 export const isFront = (spread: number, side: Side) => spread === 0 && side === 1;
 
+/** How many photo spaces a page is drawn with. The front cover has one of its own. */
+export const slotsOn = (spread: number, side: Side, p: Page) => (p.layout === "blank" ? 0 : isFront(spread, side) ? 1 : slotCount(p));
+
 export const visiblePhotos = (spread: number, side: Side, p: Page) => [
-  ...p.photos.slice(0, isFront(spread, side) ? 1 : slotCount(p)),
+  ...p.photos.slice(0, slotsOn(spread, side, p)),
   ...(p.items ?? []).flatMap((i) => (i.kind === "photo" ? [i.photo ?? null] : [])),
 ];
 
@@ -474,6 +491,13 @@ export function warnings(spread: Spread, index: number, photos: Map<string, Phot
   return spread.pages.reduce((n, p, side) => n + visiblePhotos(index, side as Side, p).filter((id) => id && photos.get(id)?.low).length, 0);
 }
 
+/** Puts locked spreads back as they were, whatever a change did to them. Unlocking passes. */
+export function keepLocked(before: Book, after: Book): Book {
+  const held = new Map(before.spreads.filter((s) => s.locked).map((s) => [s.id, s]));
+  if (!held.size) return after;
+  return { ...after, spreads: after.spreads.map((s) => (s.locked ? (held.get(s.id) ?? s) : s)) };
+}
+
 export function editPage(book: Book, spread: number, sides: Side[], change: (p: Page) => Page): Book {
   return {
     ...book,
@@ -491,9 +515,71 @@ export function setSlot(p: Page, slot: number, photo: string | null): Page {
 
 export function setLayout(p: Page, id: LayoutId): Page {
   const needsText = LAYOUTS[id].group === "Text";
+  // Spaces that were freed go back into the layout. Boxes the person added stay where they are.
+  const freed = p.items?.filter((i) => i.fromLayout) ?? [];
+  const all = freed.length ? [...freed.map((i) => i.photo ?? null), ...p.photos] : p.photos;
   // Photos keep their order. Gaps close up so that none is pushed out of sight needlessly.
-  const photos = p.photos.filter(Boolean).length > LAYOUTS[id].cells.length ? p.photos.filter(Boolean) : p.photos;
-  return { ...p, layout: id, photos, caption: needsText ? (p.caption ?? "") : p.caption };
+  const photos = all.filter(Boolean).length > LAYOUTS[id].cells.length ? all.filter(Boolean) : all;
+  return { ...p, layout: id, board: id === "blank" ? p.board : undefined, photos, items: freed.length ? p.items!.filter((i) => !i.fromLayout) : p.items, caption: needsText ? (p.caption ?? "") : p.caption };
+}
+
+/* ---------- Sizes ---------- */
+
+// Real paper and screen shapes, at their printed size where that fits on a 28 × 21 cm page.
+export const SIZES = [
+  { name: "Poster or programme · A5", w: 211, h: 300 },
+  { name: "Invitation · 5 × 7 in", w: 181, h: 254 },
+  { name: "Card · A6", w: 150, h: 211 },
+  { name: "Square post", w: 300, h: 300 },
+  { name: "Portrait post · 4:5", w: 240, h: 300 },
+  { name: "Story · 9:16", w: 169, h: 300 },
+];
+
+/** A size given in centimetres, in page units: shrunk, keeping its shape, if the page is too small for it. */
+export function boardFor(width: number, height: number) {
+  const w = (width * 10) / 0.7;
+  const h = (height * 10) / 0.7;
+  const fit = Math.min(1, 400 / w, 300 / h);
+  return { w: Math.round(w * fit), h: Math.round(h * fit) };
+}
+
+/** Gives the page a size of its own, or the whole page back. A sized page has no layout. */
+export const setBoard = (p: Page, board: Page["board"]): Page => ({ ...(board ? setLayout(p, "blank") : p), board });
+
+/** Where a photo space is drawn, measured from the page. */
+export type SlotBox = { x: number; y: number; w: number; h: number };
+
+/**
+ * Turns a page’s photo spaces into photo boxes that can be moved, sized, layered and deleted,
+ * looking as they did. `coverStyle` is given for the front cover only, with the colour of its shape.
+ */
+export function freePage(p: Page, boxes: SlotBox[], front?: { style: CoverStyle; colour: string }): Page {
+  const shape = LAYOUTS[p.layout].shape;
+  const corners = !front && p.graphics.includes("corners");
+  const look = (slot: number): Partial<Item> => {
+    if (front) {
+      const { style } = front;
+      const round = style === "arch" ? "arch" : style === "circle" || style === "oval" ? "oval" : undefined;
+      const edge = style === "window" ? "soft" : style === "frame" || (p.accent && style !== "full") ? "white" : undefined;
+      return { round, edge, fill: edge ? (p.accent ?? "#FFFFFF") : undefined, back: p.accent ?? front.colour };
+    }
+    if (shape === "polaroid") return { edge: "polaroid", fill: p.mountColour, turn: slot % 2 ? 2 : -2 };
+    if (shape === "matted") return { edge: "white", fill: p.mountColour };
+    const round = shape === "arch" ? "arch" : shape === "circle" || shape === "oval" ? "oval" : shape === "rounded" ? "rounded" : undefined;
+    return { round, ...(corners ? { edge: "corners", fill: p.cornerColour ?? "#000000" } : {}) };
+  };
+  const items: Item[] = boxes.map((box, slot) => ({
+    key: newId(),
+    kind: "photo",
+    turn: 0,
+    ...box,
+    photo: p.photos[slot] ?? null,
+    fromLayout: true,
+    under: true,
+    ...look(slot),
+  }));
+  // Photos waiting for a bigger layout stay waiting. The new boxes go beneath what was already there.
+  return { ...p, layout: "blank", photos: p.photos.slice(boxes.length), items: [...items, ...(p.items ?? [])] };
 }
 
 /** Page colours a new template replaces. Colours given to words and elements stay. */
@@ -511,7 +597,9 @@ export function applyTemplate(book: Book, id: TemplateId): Book {
       ...s,
       pages: s.pages.map((p, side) => {
         if (i === 0) return side === 1 ? { ...p, ...TEMPLATE_COLOURS, bg: t.cover, pattern: t.coverPattern, coverStyle: undefined, moves: undefined } : { ...p, ...TEMPLATE_COLOURS, bg: t.page, pattern: t.pagePattern, moves: undefined };
-        const next = setLayout(p, t.rhythm[n++ % t.rhythm.length]);
+        const rhythm = t.rhythm[n++ % t.rhythm.length];
+        // A blank page is the person’s own arrangement: a template only gives it its colours.
+        const next = p.layout === "blank" ? p : setLayout(p, rhythm);
         // Only words the person typed carry over; a layout does not invent new ones.
         return { ...next, ...TEMPLATE_COLOURS, caption: p.caption, bg: t.page, pattern: t.pagePattern, moves: undefined };
       }) as Spread["pages"],
@@ -529,6 +617,15 @@ export function emptyBook(title: string, id: TemplateId): Book {
   return applyTemplate({ title, kicker: "Date · Place", spine: title, template: id, photoIds: [], spreads }, id);
 }
 
+/** A book with nothing placed on its pages, to design freely. */
+export function blankBook(title: string, id: TemplateId): Book {
+  const book = emptyBook(title, id);
+  return {
+    ...book,
+    spreads: book.spreads.map((s, i) => ({ ...s, pages: s.pages.map((p) => ({ ...p, layout: "blank" as const, caption: i === 0 ? p.caption : null })) as Spread["pages"] })),
+  };
+}
+
 /** Puts photos that are not yet used into the empty spaces, in book order. */
 export function autoFill(book: Book): Book {
   const used = usage(book);
@@ -539,10 +636,13 @@ export function autoFill(book: Book): Book {
     ...s,
     pages: s.pages.map((p, side) => {
       let page = p;
-      const count = isFront(i, side as Side) ? 1 : slotCount(p);
+      const count = slotsOn(i, side as Side, p);
       // The back cover is left for the person to choose.
       if (i === 0 && side === 0) return page;
       for (let slot = 0; slot < count && next < waiting.length; slot++) if (!page.photos[slot]) page = setSlot(page, slot, waiting[next++]);
+      // Freed spaces count as empty spaces too.
+      if (page.items?.some((item) => item.fromLayout && !item.photo))
+        page = { ...page, items: page.items.map((item) => (item.fromLayout && !item.photo && next < waiting.length ? { ...item, photo: waiting[next++] } : item)) };
       return page;
     }) as Spread["pages"],
   }));
