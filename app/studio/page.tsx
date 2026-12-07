@@ -6,7 +6,7 @@ import { FONT_STYLESHEET } from "@/components/studio/assets";
 import { Studio } from "@/components/studio/Studio";
 import { getBook, listBooks } from "@/lib/server/books";
 import { accountsReady } from "@/lib/server/config";
-import { currentUser } from "@/lib/server/data";
+import { requireUser } from "@/lib/server/data";
 import { studioPhotos } from "@/lib/server/studio";
 import "@/components/studio/studio.css";
 
@@ -21,8 +21,8 @@ async function account(ownerId: string, asked: string | undefined) {
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ book?: string }> }) {
-  const user = await currentUser();
-  const opened = user ? await account(user.id, (await searchParams).book) : null;
+  const user = await requireUser();
+  const opened = await account(user.id, (await searchParams).book);
   const off = await hiddenTemplates().catch(() => []);
   return (
     <>
@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
       <main className="studio-narrow">
         <h1 className="h1">The Studio needs a bigger screen</h1>
         <p className="p">On a phone or small tablet, use the phone designer.</p>
-        <Link href={opened?.bookId ? `/design?book=${opened.bookId}` : "/create"} className="cta">
+        <Link href={opened.bookId ? `/design?book=${opened.bookId}` : "/create"} className="cta">
           Open the phone designer
         </Link>
       </main>

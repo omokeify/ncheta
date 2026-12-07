@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SCREENS } from "@/lib/screens";
+import { requireStaff } from "@/lib/server/shop/staff";
 
 export const metadata: Metadata = { title: "All screens", robots: { index: false } };
 
@@ -13,7 +14,8 @@ const STAGES = [
   ["3", "Stage 3: growth"],
 ];
 
-export default function Page() {
+export default async function Page() {
+  await requireStaff();
   return (
     <main className="screen-index">
       <h1>All screens</h1>

@@ -1,6 +1,7 @@
 // Homepage design B ("shop style"), kept apart from the current homepage until one is chosen.
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { BookPeek } from "@/components/BookPeek";
 import { DemoQR } from "@/components/DemoQR";
@@ -41,6 +42,8 @@ const Pill = ({ href, tone = "dark", children }: { href: string; tone?: "dark" |
 );
 
 export default function HomeV3() {
+  // A design still being weighed up: for building only, not the live site.
+  if (process.env.NODE_ENV === "production") notFound();
   return (
     <div className="v3">
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap" precedence="default" />

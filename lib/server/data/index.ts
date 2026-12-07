@@ -1,8 +1,9 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { UserError, localAllowed, supabaseConfig } from "../config";
+import { PAGE_HEADER, allowedNext } from "../next-page";
 import { localData } from "./local";
 import { supabaseData } from "./supabase";
 import type { Data } from "./types";
@@ -22,10 +23,13 @@ export const currentUser = cache(async () => {
   return supabaseConfig || localAllowed ? data().currentUser() : null;
 });
 
-/** For pages: send anyone who isn't signed in to the log-in screen. */
+/** For pages: send anyone who isn't signed in to log in, then back to the page they asked for. */
 export async function requireUser() {
   const user = await currentUser();
-  if (!user) redirect("/signin");
+  if (!user) {
+    const asked = allowedNext((await headers()).get(PAGE_HEADER));
+    redirect(asked ? `/auth/return?to=${encodeURIComponent(asked)}` : "/signin");
+  }
   return user;
 }
 
