@@ -6,7 +6,7 @@
 import type { CSSProperties, DragEvent, PointerEvent } from "react";
 import { FONTS, patternImage } from "./assets";
 import { Icon } from "./icons";
-import { type Book, type Page, type Photo, type Side, type Spread, LAYOUTS, TEMPLATES, isDark, isFront } from "./model";
+import { lookOf, type Book, type Page, type Photo, type Side, type Spread, LAYOUTS, isDark, isFront } from "./model";
 import { Handle, Items, QRMark, Words, type ObjectEditing, cropped, lettering, moved, qrStyle } from "./Objects";
 
 export const PAGE_W = 400;
@@ -38,6 +38,10 @@ type Props = {
 };
 
 /** The colour and pattern behind a page. */
+/** The team's artwork behind a page. Only one of our own files is ever drawn. */
+const ART = /^\/api\/template-art\/[0-9a-f-]{36}$/;
+const Art = ({ page }: { page: Page }) => (page.art && ART.test(page.art) ? <img className="page-art" src={page.art} alt="" draggable={false} /> : null);
+
 const surface = (page: Page, bg = page.bg): CSSProperties => ({
   backgroundColor: bg,
   backgroundImage: page.pattern ? patternImage(page.pattern, isDark(bg), page.patternColour) : undefined,
@@ -125,7 +129,7 @@ function PageView({ page, side, book, photos, editing, isBack, bookCode = BOOK_I
   const layout = LAYOUTS[page.layout];
   const corners = page.graphics.includes("corners");
   const words = page.layout === "words";
-  const cls = ["ppage", isDark(page.bg) && "dark", words && "words", page.layout === "blank" && "blank", layout.bleed && "bleed", layout.shape && `shape-${layout.shape}`].filter(Boolean).join(" ");
+  const cls = ["ppage", isDark(page.bg) && "dark", page.art && "has-art", words && "words", page.layout === "blank" && "blank", layout.bleed && "bleed", layout.shape && `shape-${layout.shape}`].filter(Boolean).join(" ");
   // While editing, an empty caption stays so that it can be typed into.
   const captioned = editing ? page.caption !== null : !!page.caption;
   const caption = (className: string, base: number, label: string) => (
@@ -144,6 +148,7 @@ function PageView({ page, side, book, photos, editing, isBack, bookCode = BOOK_I
   );
   return (
     <div className={cls} style={surface(page)} data-side={side} onClick={editing ? () => editing.select(side, null) : undefined}>
+      <Art page={page} />
       {layout.cells.length ? (
         <div className={`pgrid${corners ? " corners" : ""}`} style={{ gridTemplateColumns: layout.cols, gridTemplateRows: layout.rows }}>
           {layout.cells.map(([c, r, w = 1, h = 1], slot) => (
@@ -172,15 +177,16 @@ function PageView({ page, side, book, photos, editing, isBack, bookCode = BOOK_I
 }
 
 function FrontCover({ page, book, photos, editing, bookUrl }: Props & { page: Page }) {
-  const template = TEMPLATES[book.template];
+  const template = lookOf(book);
   const style = page.coverStyle ?? template.style;
   const font = FONTS[book.font ?? template.font];
   const scripted = font.script;
   const blank = page.layout === "blank";
   // Over a full photo the lettering is white whatever the colour behind.
-  const dark = isDark(page.bg) || (style === "full" && (blank ? !!page.items?.some((i) => i.fromLayout && i.photo) : !!page.photos[0]));
+  const dark = isDark(page.bg) || (style === "full" && !page.art && (blank ? !!page.items?.some((i) => i.fromLayout && i.photo) : !!page.photos[0]));
   return (
-    <div className={`ppage front cover-${style}${dark ? " dark" : ""}${page.accent ? " has-accent" : ""}`} style={surface(page)} data-side={1} onClick={editing ? () => editing.select(1, null) : undefined}>
+    <div className={`ppage front cover-${style}${dark ? " dark" : ""}${page.accent ? " has-accent" : ""}${page.art ? " has-art" : ""}`} style={surface(page)} data-side={1} onClick={editing ? () => editing.select(1, null) : undefined}>
+      <Art page={page} />
       <Words
         side={1}
         id="kicker"

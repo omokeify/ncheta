@@ -1,6 +1,6 @@
 // The print specification. The designers' warnings and guides and the print files all read it
 // from here, so when the printer confirms their figures, change them here only.
-import { type Book, type Page, type Side, LAYOUTS, TEMPLATES, isFront, slotCount } from "../components/studio/model";
+import { lookOf, type Book, type Page, type Side, LAYOUTS, isFront, slotCount } from "../components/studio/model";
 
 export const PRINT = {
   /** One page unit on screen is this many millimetres: a 400 × 300 page is 280 × 210. */
@@ -83,7 +83,7 @@ function slotSize(page: Page, back: boolean, slot: number): Size {
 export function placed(book: Book, spread: number, side: Side): { id: string; space: Size }[] {
   const page = book.spreads[spread].pages[side];
   const front = isFront(spread, side);
-  const [width, height] = COVER_SPACE[page.coverStyle ?? TEMPLATES[book.template].style];
+  const [width, height] = COVER_SPACE[page.coverStyle ?? lookOf(book).style];
   const slots = front
     ? page.photos[0] ? [{ id: page.photos[0], space: { width, height } }] : []
     : Array.from({ length: slotCount(page) }, (_, slot) => slot).flatMap((slot) => {

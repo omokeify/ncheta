@@ -1,6 +1,31 @@
 // Announcements and messages from the team: types shared by the console and the site.
 
-export type Announcement = { id: string; text: string; href: string; linkLabel: string; until: string; on: boolean; by: string };
+export const ALIGNS = { left: "Left", center: "Centre", right: "Right" } as const;
+export type Align = keyof typeof ALIGNS;
+
+/** How the banner looks. Announcements saved before these were chosen lack them, and get the defaults. */
+export type Look = { align: Align; fade: boolean; colour: string };
+export const DEFAULT_LOOK: Look = { align: "left", fade: true, colour: "#B2FA63" };
+
+export type Announcement = { id: string; text: string; href: string; linkLabel: string; until: string; on: boolean; by: string } & Partial<Look>;
+
+/** The links across the top of the landing page, and its button. */
+export type HeaderLinks = { links: { label: string; href: string }[]; buttonLabel: string; buttonHref: string };
+export const DEFAULT_HEADER: HeaderLinks = {
+  links: [
+    { label: "How it works", href: "#how" },
+    { label: "Reprint promise", href: "#reprint" },
+    { label: "FAQs", href: "#faq" },
+  ],
+  buttonLabel: "Join the waitlist",
+  buttonHref: "/waitlist",
+};
+
+/** A page on this site, or a place on the landing page (#how). Null for anything else. */
+export function headerHref(raw: string): string | null {
+  const href = raw.trim();
+  return /^#[\w-]{1,40}$/.test(href) ? href : href.startsWith("/") ? sitePath(href) || null : null;
+}
 
 export const AUDIENCES = { customers: "All customers", waitlist: "The waitlist", everyone: "Customers and the waitlist", one: "One person" } as const;
 export type Audience = keyof typeof AUDIENCES;

@@ -3,6 +3,7 @@
 import { FONTS, PATTERNS, STICKERS } from "../../components/studio/assets";
 import { LINES, SHAPES } from "../../components/studio/elements";
 import { FILTERS, GRAPHICS, LAYOUTS, TEMPLATES } from "../../components/studio/model";
+import { artId, cleanTemplate } from "./shop/templates";
 
 type Loose = Record<string, unknown>;
 
@@ -38,13 +39,26 @@ function itemOk(item: unknown) {
   }
 }
 
+/** A template the team made: its id, and the look the book carries, which must be one the console could have saved. */
+function teamLook(book: Loose) {
+  if (typeof book.template !== "string" || !/^team-[0-9a-f]{8}$/.test(book.template) || !isObject(book.look)) return false;
+  try {
+    cleanTemplate(book.look);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const artOk = (v: unknown) => v === undefined || (typeof v === "string" && artId(v) !== null);
+
 const pageOk = (p: unknown) =>
-  isObject(p) && named(LAYOUTS, p.layout) && unsetOr(PATTERNS, p.pattern) && typeof p.bg === "string" && words(p.caption) &&
+  isObject(p) && artOk(p.art) && named(LAYOUTS, p.layout) && unsetOr(PATTERNS, p.pattern) && typeof p.bg === "string" && words(p.caption) &&
   Array.isArray(p.photos) && Array.isArray(p.graphics) && (p.items === undefined || (Array.isArray(p.items) && p.items.every(itemOk)));
 
 export function drawable(book: unknown, maxSpreads: number): book is Loose {
   if (!isObject(book) || typeof book.title !== "string" || !words(book.kicker) || !words(book.spine)) return false;
-  if (!named(TEMPLATES, book.template) || !unsetOr(FONTS, book.font) || !Array.isArray(book.photoIds)) return false;
+  if (!(named(TEMPLATES, book.template) || teamLook(book)) || !unsetOr(FONTS, book.font) || !Array.isArray(book.photoIds)) return false;
   if (book.crops !== undefined && !(isObject(book.crops) && Object.values(book.crops).every((c) => isObject(c) && unsetOr(FILTERS, c.filter)))) return false;
   const { spreads } = book;
   return (
@@ -67,7 +81,8 @@ export function repaired(book: unknown): Loose | null {
     title: text(book.title),
     kicker: text(book.kicker),
     spine: text(book.spine),
-    template: named(TEMPLATES, book.template) ? book.template : Object.keys(TEMPLATES)[0],
+    template: named(TEMPLATES, book.template) || teamLook(book) ? book.template : Object.keys(TEMPLATES)[0],
+    look: named(TEMPLATES, book.template) || !teamLook(book) ? undefined : book.look,
     font: named(FONTS, book.font) ? book.font : undefined,
     photoIds: list(book.photoIds),
     crops: Object.fromEntries(Object.entries(crops).flatMap(([id, c]) => (isObject(c) ? [[id, unsetOr(FILTERS, c.filter) ? c : { ...c, filter: undefined }]] : []))),
@@ -76,6 +91,7 @@ export function repaired(book: unknown): Loose | null {
       pages: (s.pages as Loose[]).map((p) => ({
         ...p,
         layout: named(LAYOUTS, p.layout) ? p.layout : "full",
+        art: artOk(p.art) ? p.art : undefined,
         pattern: named(PATTERNS, p.pattern) ? p.pattern : undefined,
         bg: typeof p.bg === "string" ? p.bg : "#FFFFFF",
         caption: typeof p.caption === "string" ? p.caption : null,

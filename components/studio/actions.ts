@@ -6,7 +6,7 @@ import { scans } from "./colours";
 import { type Element, EDGES } from "./elements";
 import type { Box } from "./Handles";
 import { PAGE_H, PAGE_W } from "./PageView";
-import { type GraphicId, type Item, type Page, type TemplateId, LAYOUTS, TEMPLATES, isDark, markItem } from "./model";
+import { templateById, type GraphicId, type Item, type Page, type TemplateId, LAYOUTS, isDark, markItem } from "./model";
 
 type Change<T> = (label: string, change: (old: T) => T, merge?: string) => void;
 
@@ -52,7 +52,7 @@ export function pageParts(page: Page, front: boolean, template: TemplateId, back
   const shape = LAYOUTS[page.layout].shape;
   return [
     ...(page.pattern ? [part("Pattern", "patternColour")] : []),
-    ...(front ? [part("Cover shape", "accent", TEMPLATES[template].arch), part("Spine", "spineColour", page.bg)] : []),
+    ...(front ? [part("Cover shape", "accent", templateById(template).arch), part("Spine", "spineColour", page.bg)] : []),
     ...(!front && (shape === "polaroid" || shape === "matted") ? [part("Photo borders", "mountColour", "#FFFFFF")] : []),
     ...(!front && page.graphics.includes("corners") ? [part("Photo corners", "cornerColour", "#000000")] : []),
   ];

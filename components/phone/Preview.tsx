@@ -23,7 +23,7 @@ export function useSwipe(go: (by: -1 | 1) => void) {
 }
 
 export function Preview({
-  book, photos, low, checking, empty, busy, error, onOrder, onClose,
+  book, photos, low, checking, empty, busy, error, onOrder, onDownload, onClose,
 }: {
   book: Book;
   photos: Map<string, Photo>;
@@ -35,6 +35,8 @@ export function Preview({
   busy: boolean;
   error: string;
   onOrder: () => void;
+  /** Pay to download the book as PDF files. */
+  onDownload?: () => void;
   onClose: () => void;
 }) {
   const [index, setIndex] = useState(0);
@@ -101,6 +103,11 @@ export function Preview({
           <button type="button" className="ctal" disabled={busy} onClick={onOrder}>
             {busy ? "Saving…" : "Order this book"}
           </button>
+          {onDownload ? (
+            <button type="button" className="text-button" disabled={busy} onClick={onDownload}>
+              Download as PDF
+            </button>
+          ) : null}
           <button type="button" className="text-button ph-light" onClick={onClose}>
             Back to editing
           </button>

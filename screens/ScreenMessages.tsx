@@ -1,13 +1,14 @@
-import { announce, cancelMessage, retryMessage, takeDown } from "@/app/actions/messages";
+import { announce, cancelMessage, retryMessage, saveHeader, takeDown } from "@/app/actions/messages";
 import { MessageForm } from "@/components/admin/MessageForm";
 import { AdminForm } from "@/components/admin/forms";
 import { Shell } from "@/components/admin/Shell";
-import { AUDIENCES, KINDS, type Announcement, type Audience, type Broadcast } from "@/lib/messages";
+import { ALIGNS, AUDIENCES, DEFAULT_LOOK, KINDS, type Align, type Announcement, type Audience, type Broadcast, type HeaderLinks } from "@/lib/messages";
 import { when, type Staff } from "@/lib/shop";
 
 type Props = {
   staff: Staff;
   banner: Announcement | null;
+  header: HeaderLinks;
   live: boolean;
   history: Broadcast[];
   /** How many each audience holds: everyone in it, and those who agreed to news. */
@@ -26,7 +27,7 @@ function outcome(b: Broadcast) {
 }
 
 // No design board for this one; it is built from the console's own pieces.
-export default function ScreenMessages({ staff, banner, live, history, counts, emailReady, to }: Props) {
+export default function ScreenMessages({ staff, banner, header, live, history, counts, emailReady, to }: Props) {
   return (
     <Shell screen="s-a-08" active="Messages" staff={staff} title="Messages & announcements">
       <div className="kpi adm-card">
@@ -47,7 +48,35 @@ export default function ScreenMessages({ staff, banner, live, history, counts, e
             <label className="adm-field">Link text<input className="inp" name="linkLabel" placeholder="Learn more" maxLength={30} /></label>
             <label className="adm-field">Last day (optional)<input className="inp" name="until" type="date" /></label>
           </div>
+          <div className="adm-row">
+            <label className="adm-field">Where the words sit
+              <select className="inp" name="align" defaultValue={banner?.align ?? DEFAULT_LOOK.align}>
+                {(Object.keys(ALIGNS) as Align[]).map((a) => <option key={a} value={a}>{ALIGNS[a]}</option>)}
+              </select>
+            </label>
+            <label className="adm-field">Bar colour<input className="inp" name="colour" type="color" defaultValue={banner?.colour ?? DEFAULT_LOOK.colour} style={{ padding: 2 }} /></label>
+            <label><input type="checkbox" name="fade" defaultChecked={banner?.fade ?? DEFAULT_LOOK.fade} /> Fade in</label>
+          </div>
+          <p className="p">The bar stays at the top of the page as people scroll. Light or dark lettering is chosen to suit the colour.</p>
           <button type="submit" className="btn" style={{ alignSelf: "flex-start" }}>{banner && live ? "Replace announcement" : "Publish announcement"}</button>
+        </AdminForm>
+      </div>
+
+      <div className="kpi adm-card">
+        <h2 className="h2">Landing page header</h2>
+        <p className="p">The links across the top of the home page, and its button. Use a page on this site such as /create, or a place on the home page such as #how. Leave a row empty to remove it.</p>
+        <AdminForm action={saveHeader} className="adm-form wide">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div className="adm-row" key={i}>
+              <label className="adm-field">Link {i + 1} name<input className="inp" name={`label${i}`} maxLength={24} defaultValue={header.links[i]?.label ?? ""} /></label>
+              <label className="adm-field">Goes to<input className="inp" name={`href${i}`} maxLength={100} defaultValue={header.links[i]?.href ?? ""} /></label>
+            </div>
+          ))}
+          <div className="adm-row">
+            <label className="adm-field">Button name<input className="inp" name="buttonLabel" maxLength={24} required defaultValue={header.buttonLabel} /></label>
+            <label className="adm-field">Button goes to<input className="inp" name="buttonHref" maxLength={100} required defaultValue={header.buttonHref} /></label>
+          </div>
+          <button type="submit" className="btn" style={{ alignSelf: "flex-start" }}>Save header</button>
         </AdminForm>
       </div>
 

@@ -17,14 +17,16 @@ export default function ScreenHomeMobile() {
   const [tab, setTab] = useState(1);
   return (
     <div className="s-homemobile site" style={{"background": "#FFFFFF", "color": "#000000"} as CSSProperties}>
-      <header style={{"padding": "16px", "display": "flex", "alignItems": "center", "justifyContent": "space-between"} as CSSProperties}>
-        <Logo tone="ink" style={{"width": "120px", "height": "32px"}} />
-        <NavButton to="/menu" type={"button"} aria-label={"Open menu"} style={{"width": "44px", "height": "44px", "border": "1.5px solid #000", "borderRadius": "8px", "background": "#FFFFFF", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
-          <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"none"} stroke={"#000"} strokeWidth={"2"} aria-hidden={"true"}>
-            <path d={"M4 7h16M4 12h16M4 17h16"} />
-          </svg>
-        </NavButton>
-      </header>
+      <div className="site-head">
+        <header style={{"padding": "16px", "display": "flex", "alignItems": "center", "justifyContent": "space-between"} as CSSProperties}>
+          <Logo tone="ink" style={{"width": "120px", "height": "32px"}} />
+          <NavButton to="/menu" type={"button"} aria-label={"Open menu"} style={{"width": "44px", "height": "44px", "border": "1.5px solid #000", "borderRadius": "8px", "background": "#FFFFFF", "display": "flex", "alignItems": "center", "justifyContent": "center"} as CSSProperties}>
+            <svg width={"20"} height={"20"} viewBox={"0 0 24 24"} fill={"none"} stroke={"#000"} strokeWidth={"2"} aria-hidden={"true"}>
+              <path d={"M4 7h16M4 12h16M4 17h16"} />
+            </svg>
+          </NavButton>
+        </header>
+      </div>
       <section style={{"padding": "24px 16px 40px", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "18px", "textAlign": "center"} as CSSProperties}>
         <p className="mono" style={{"margin": "0", "color": "#3D4A4A"} as CSSProperties}>
           Igbo for memory, remembrance

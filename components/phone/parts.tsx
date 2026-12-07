@@ -9,6 +9,7 @@ export const ICONS = {
   eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   photos: "M3 7h14v12H3zM7 3h14v12",
   layout: "M4 4h16v16H4zM12 4v16M4 12h8",
+  sizes: "M4 4h10v10H4zM9 9h11v11H9z",
   text: "M5 6V4h14v2M12 4v16M9 20h6",
   background: "M4 4h16v16H4zM4 15l16-11",
   templates: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",

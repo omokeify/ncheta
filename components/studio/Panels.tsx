@@ -5,15 +5,15 @@
 import { type ChangeEvent, useState } from "react";
 import { FONTS, PATTERNS, type PatternId, patternImage } from "./assets";
 import { ColourPicker } from "./colours";
-import { COVERS, SAMPLES } from "./covers";
+import { coverOf, SAMPLES } from "./covers";
 import { PAGE_H, PAGE_W, SinglePage } from "./PageView";
 import { Scaled } from "../phone/Scaled";
 import { Icon } from "./icons";
-import {
+import { templateById, 
   type Book, type Category, type CoverStyle, type LayoutId, type Page, type Photo, type Side, type TemplateId,
-  CATEGORIES, COVER_STYLES, LAYOUTS, SIZES, TEMPLATES, boardFor, isDark, isFront, usage,
+  CATEGORIES, COVER_STYLES, LAYOUTS, SIZES, boardFor, isDark, isFront, usage,
 } from "./model";
-import { useOfferedTemplates } from "./templates-off";
+import { useOfferedTemplates } from "./templates-context";
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; name: string; disabled?: boolean }[]; onChange: (v: T) => void; label: string }) {
   return (
@@ -102,8 +102,8 @@ export function PhotosPanel({ book, library, onFiles, onPhone, onPick, onFill }:
 /* ---------- Templates ---------- */
 
 export function TemplatesPanel({ current, coverStyle, onApply, onCoverStyle, onNewBook }: { current: TemplateId; coverStyle: CoverStyle; onApply: (id: TemplateId) => void; onCoverStyle: (s: CoverStyle) => void; onNewBook: () => void }) {
-  const [category, setCategory] = useState<Category>(TEMPLATES[current].categories[0]);
-  const list = useOfferedTemplates(current).filter((id) => TEMPLATES[id].categories.includes(category));
+  const [category, setCategory] = useState<Category>(templateById(current).categories[0]);
+  const list = useOfferedTemplates(current).filter((id) => templateById(id).categories.includes(category));
   return (
     <>
       <p className="ptitle">Templates</p>
@@ -115,12 +115,12 @@ export function TemplatesPanel({ current, coverStyle, onApply, onCoverStyle, onN
       <Chips value={category} options={CATEGORIES} onChange={setCategory} />
       <div className="cards">
         {list.map((id) => {
-          const t = TEMPLATES[id];
+          const t = templateById(id);
           return (
             <button key={id} type="button" className="tcard" aria-label={t.name} aria-pressed={id === current} onClick={() => onApply(id)}>
               <span className="swatch">
                 <Scaled width={PAGE_W} height={PAGE_H}>
-                  <SinglePage index={0} side={1} book={COVERS[id]} photos={SAMPLES} />
+                  <SinglePage index={0} side={1} book={coverOf(id)} photos={SAMPLES} />
                 </Scaled>
                 {id === current ? (
                   <span className="tick">

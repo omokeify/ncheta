@@ -5,7 +5,7 @@
 import { useMemo, useState } from "react";
 import { Scaled } from "@/components/phone/Scaled";
 import { PAGE_H, PAGE_W, SinglePage } from "@/components/studio/PageView";
-import { SAMPLE_PHOTOS, TEMPLATES, autoFill, editPage, emptyBook, setSlot, type Category, type Side, type TemplateId } from "@/components/studio/model";
+import { SAMPLE_PHOTOS, addTemplate, autoFill, emptyBook, templateById, type Category, type Side, type Template, type TemplateId } from "@/components/studio/model";
 
 const SAMPLES = new Map(SAMPLE_PHOTOS.map((p) => [p.id, p]));
 
@@ -25,13 +25,13 @@ const EXAMPLE: Record<Category, [title: string, photo: string]> = {
 /** Inside pages to show: the first few spreads. */
 const SHOWN = [1, 2, 3, 4];
 
-function sample(id: TemplateId) {
-  const [title, photo] = EXAMPLE[TEMPLATES[id].categories[0]];
-  const empty = { ...emptyBook(title, id), kicker: TEMPLATES[id].categories[0] };
-  const covered = editPage(empty, 0, [1], (p) => setSlot(p, 0, photo));
-  // The same stand-in photos go round again, so every space on the pages shown is filled.
-  const ids = SAMPLE_PHOTOS.map((p) => p.id);
-  return autoFill({ ...covered, photoIds: ids });
+function sample(id: TemplateId, template?: Template) {
+  if (template) addTemplate(id, template);
+  const t = templateById(id);
+  const [title, photo] = EXAMPLE[t.categories[0]];
+  // The first photo is the cover's; the same stand-ins go round again, so every space shown is filled.
+  const ids = [photo, ...SAMPLE_PHOTOS.map((p) => p.id).filter((p) => p !== photo)];
+  return autoFill({ ...emptyBook(title, id), kicker: t.categories[0], photoIds: ids });
 }
 
 function Page({ book, spread, side }: { book: ReturnType<typeof sample>; spread: number; side: Side }) {
@@ -42,8 +42,11 @@ function Page({ book, spread, side }: { book: ReturnType<typeof sample>; spread:
   );
 }
 
-export function TemplatePreview({ id }: { id: TemplateId }) {
-  const book = useMemo(() => sample(id), [id]);
+/** Pass `template` for one that isn't saved yet, such as while it is being made. */
+export function TemplatePreview({ id, template }: { id: TemplateId; template?: Template }) {
+  const key = template ? JSON.stringify(template) : "";
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const book = useMemo(() => sample(id, template), [id, key]);
   const [open, setOpen] = useState(false);
   return (
     <div className="tpl-preview">

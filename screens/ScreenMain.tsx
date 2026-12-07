@@ -10,31 +10,30 @@ import { FeatureCards } from "@/components/FeatureCards";
 import { DemoQR } from "@/components/DemoQR";
 import { HoverScroller } from "@/components/HoverScroller";
 import { Button, PhotoTile, BookId } from "@/components/ds";
+import { DEFAULT_HEADER, type HeaderLinks } from "@/lib/messages";
 
 // Design: Homepage — desktop
-export default function ScreenMain() {
+export default function ScreenMain({ header = DEFAULT_HEADER }: { header?: HeaderLinks }) {
   const [tab, setTab] = useState(1);
   return (
     <div className="s-main site" style={{"background": "#FFFFFF", "color": "#000000"} as CSSProperties}>
-      <header style={{"maxWidth": "1280px", "margin": "0 auto", "padding": "24px clamp(16px, 4vw, 32px)", "display": "flex", "alignItems": "center", "justifyContent": "space-between", "gap": "24px", "flexWrap": "wrap"} as CSSProperties}>
-        <a href="#top" aria-label={"Ncheta home"} style={{"display": "flex"} as CSSProperties}>
-          <Logo tone="ink" style={{"width": "150px", "height": "40px"}} />
-        </a>
-        <nav aria-label={"Main"} style={{"display": "flex", "alignItems": "center", "gap": "32px", "flexWrap": "wrap"} as CSSProperties}>
-          <a href="#how" style={{"fontSize": "15px", "fontWeight": "600", "textDecoration": "none"} as CSSProperties}>
-            How it works
+      <div className="site-head">
+        <header style={{"maxWidth": "1280px", "margin": "0 auto", "padding": "16px clamp(16px, 4vw, 32px)", "display": "flex", "alignItems": "center", "justifyContent": "space-between", "gap": "24px", "flexWrap": "wrap"} as CSSProperties}>
+          <a href="#top" aria-label={"Ncheta home"} style={{"display": "flex"} as CSSProperties}>
+            <Logo tone="ink" style={{"width": "150px", "height": "40px"}} />
           </a>
-          <a href="#reprint" style={{"fontSize": "15px", "fontWeight": "600", "textDecoration": "none"} as CSSProperties}>
-            Reprint promise
-          </a>
-          <a href="#faq" style={{"fontSize": "15px", "fontWeight": "600", "textDecoration": "none"} as CSSProperties}>
-            FAQs
-          </a>
-          <Button variant={"primary"} href="/waitlist">
-            Join the waitlist
-          </Button>
-        </nav>
-      </header>
+          <nav aria-label={"Main"} style={{"display": "flex", "alignItems": "center", "gap": "32px", "flexWrap": "wrap"} as CSSProperties}>
+            {header.links.map((link) => (
+              <a key={link.href + link.label} href={link.href} style={{"fontSize": "15px", "fontWeight": "600", "textDecoration": "none"} as CSSProperties}>
+                {link.label}
+              </a>
+            ))}
+            <Button variant={"primary"} href={header.buttonHref}>
+              {header.buttonLabel}
+            </Button>
+          </nav>
+        </header>
+      </div>
       <section id={"top"} style={{"maxWidth": "1280px", "margin": "0 auto", "padding": "56px clamp(16px, 4vw, 32px) 40px", "display": "flex", "flexDirection": "column", "alignItems": "center", "gap": "24px", "textAlign": "center"} as CSSProperties}>
         <p className="mono" style={{"margin": "0", "color": "#3D4A4A"} as CSSProperties}>
           Ncheta · Igbo for memory, remembrance

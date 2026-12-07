@@ -6,13 +6,14 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import type { AdminState } from "@/app/actions/admin";
 import { parseTarget } from "@/lib/library";
-import { AUDIENCES, KINDS, sitePath, type Audience, type Kind } from "@/lib/messages";
+import { ALIGNS, AUDIENCES, KINDS, headerHref, sitePath, type Align, type Audience, type HeaderLinks, type Kind } from "@/lib/messages";
 import { UserError } from "@/lib/server/config";
 import { emailReady, sendEmail } from "@/lib/server/email";
 import { render } from "@/lib/server/mail/layout";
 import { log } from "@/lib/server/shop/activity";
 import { broadcastMail, cancelScheduled, deliver, publishAnnouncement, recipients, retryFailed, startBroadcast, takeDownAnnouncement, type Draft } from "@/lib/server/shop/messages";
 import { setOptOut, validUnsubscribe } from "@/lib/server/shop/optouts";
+import { saveHeaderLinks } from "@/lib/server/shop/site";
 import { requireStaffFor } from "@/lib/server/shop/staff";
 
 const text = (form: FormData, name: string, max: number) => String(form.get(name) ?? "").trim().slice(0, max);
@@ -43,9 +44,35 @@ export async function announce(_: AdminState, form: FormData) {
     if (!message) throw new UserError("Write the announcement first.");
     if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) throw new UserError("Choose the end date again.");
     const href = link(form);
-    await publishAnnouncement({ text: message, href, linkLabel: href ? text(form, "linkLabel", 30) || "Learn more" : "", until, by: staff.name });
+    const align = text(form, "align", 6);
+    const colour = text(form, "colour", 7).toUpperCase();
+    if (!(align in ALIGNS) || !/^#[0-9A-F]{6}$/.test(colour)) throw new UserError("Choose where the text sits and a colour.");
+    await publishAnnouncement({ text: message, href, linkLabel: href ? text(form, "linkLabel", 30) || "Learn more" : "", until, by: staff.name, align: align as Align, fade: form.get("fade") === "on", colour });
     await log(staff.name, `Published the announcement “${message}”`, "/admin/messages");
     return "Published. It can take a minute to appear on the site.";
+  });
+}
+
+/** The links across the top of the landing page. */
+export async function saveHeader(_: AdminState, form: FormData) {
+  return run(async () => {
+    const staff = await requireStaffFor("customers");
+    const links: HeaderLinks["links"] = [];
+    for (let i = 0; i < 5; i++) {
+      const label = text(form, `label${i}`, 24);
+      const raw = text(form, `href${i}`, 100);
+      if (!label && !raw) continue;
+      const href = headerHref(raw);
+      if (!label || !href) throw new UserError(`Link ${i + 1}: give it a name and a page such as /create, or a place such as #how.`);
+      links.push({ label, href });
+    }
+    const buttonLabel = text(form, "buttonLabel", 24);
+    const buttonHref = headerHref(text(form, "buttonHref", 100));
+    if (!buttonLabel || !buttonHref) throw new UserError("The button needs a name and a page such as /waitlist.");
+    await saveHeaderLinks({ links, buttonLabel, buttonHref });
+    await log(staff.name, "Changed the links across the top of the landing page", "/admin/messages");
+    revalidatePath("/");
+    return "Saved. The landing page updates within a minute.";
   });
 }
 

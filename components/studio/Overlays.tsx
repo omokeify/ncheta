@@ -8,8 +8,8 @@ import { phoneArrivals, phoneLink } from "@/app/actions/events";
 import { phonePath } from "@/lib/events";
 import type { Problem } from "./checks";
 import { Icon } from "./icons";
-import { type Book, type Photo, type TemplateId, CATEGORIES, TEMPLATES, pageCount, warnings } from "./model";
-import { useOfferedTemplates } from "./templates-off";
+import { templateById, type Book, type Photo, type TemplateId, CATEGORIES, pageCount, warnings } from "./model";
+import { useOfferedTemplates } from "./templates-context";
 import { PAGE_H, PAGE_W, SinglePage } from "./PageView";
 
 /** A modal dialog: the browser keeps focus inside and closes it on Escape. */
@@ -189,10 +189,10 @@ export function NewBookDialog({ current, keeps, onStart, onClose }: { current: T
             {CATEGORIES.map((category) => (
               <optgroup key={category} label={category}>
                 {offered
-                  .filter((id) => TEMPLATES[id].categories[0] === category)
+                  .filter((id) => templateById(id).categories[0] === category)
                   .map((id) => (
                     <option key={id} value={id}>
-                      {TEMPLATES[id].name}
+                      {templateById(id).name}
                     </option>
                   ))}
               </optgroup>

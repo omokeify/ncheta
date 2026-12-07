@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { Scaled } from "./Scaled";
 import { useDraft } from "./draft";
 import { StepHeader, Svg } from "./parts";
-import { useOfferedTemplates } from "@/components/studio/templates-off";
+import { useOfferedTemplates } from "@/components/studio/templates-context";
 import { PAGE_H, PAGE_W, SinglePage } from "@/components/studio/PageView";
-import { COVERS, SAMPLES } from "@/components/studio/covers";
-import { CATEGORIES, TEMPLATES, type Category } from "@/components/studio/model";
+import { coverOf, SAMPLES } from "@/components/studio/covers";
+import { templateById, CATEGORIES, type Category } from "@/components/studio/model";
 
 export function TemplatePicker() {
   const router = useRouter();
@@ -17,7 +17,7 @@ export function TemplatePicker() {
   const offered = useOfferedTemplates();
   // A draft may hold a template that has since been switched off.
   const chosen = draft?.template && offered.includes(draft.template) ? draft.template : offered[0];
-  const shown = offered.filter((id) => category === "All" || TEMPLATES[id].categories.includes(category));
+  const shown = offered.filter((id) => category === "All" || templateById(id).categories.includes(category));
 
   return (
     <div className="ph" data-live>
@@ -34,14 +34,14 @@ export function TemplatePicker() {
           <li key={id}>
             <button type="button" aria-pressed={chosen === id} onClick={() => change({ template: id })}>
               <Scaled width={PAGE_W} height={PAGE_H} className="ph-cover">
-                <SinglePage index={0} side={1} book={COVERS[id]} photos={SAMPLES} />
+                <SinglePage index={0} side={1} book={coverOf(id)} photos={SAMPLES} />
               </Scaled>
               {chosen === id ? (
                 <span className="ph-tick">
                   <Svg name="check" size={14} />
                 </span>
               ) : null}
-              <b>{TEMPLATES[id].name}</b>
+              <b>{templateById(id).name}</b>
             </button>
           </li>
         ))}
@@ -55,7 +55,7 @@ export function TemplatePicker() {
             router.push("/create/photos");
           }}
         >
-          Use {TEMPLATES[chosen].name}
+          Use {templateById(chosen).name}
         </button>
       </div>
     </div>

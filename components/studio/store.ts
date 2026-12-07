@@ -7,6 +7,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { myStudioPhotos, saveStudioBook } from "@/app/actions/books";
 import { addFiles as queueFiles, uploaded } from "@/components/library/upload-queue";
 import { contentTypeOf, ACCEPTED } from "@/lib/library";
+import { blankIfEmpty } from "./fresh";
 import { type Book, type Photo, emptyBook, newId, sampleBook, upgrade } from "./model";
 
 const BOOK_KEY = "ncheta.studio.book.v1";
@@ -62,7 +63,7 @@ function reducer(state: State, action: Action): State {
 function localBook(): Book | null {
   try {
     const book: Book | null = JSON.parse(localStorage.getItem(BOOK_KEY) ?? "null");
-    return book?.spreads?.length ? upgrade(book) : null;
+    return book?.spreads?.length ? blankIfEmpty(upgrade(book)) : null;
   } catch {
     // Unreadable or blocked storage.
     return null;
@@ -102,7 +103,7 @@ export function useBook(account: Account | null, fresh: () => Book = () => empty
     let book: Book;
     if (!from) book = localBook() ?? sampleBook();
     else if (from.book) {
-      book = upgrade(from.book);
+      book = blankIfEmpty(upgrade(from.book));
       stored.current = book;
     } else {
       book = fresh();

@@ -9,7 +9,7 @@ import { FONTS, stickerName, stickerSrc } from "./assets";
 import { Artwork, type Recolour } from "./colours";
 import { type LineId, type ShapeId, SHAPES, frameMask, lineSvg } from "./elements";
 import { Icon } from "./icons";
-import { type Book, type Crop, type Item, type Move, type Page, type Photo, type Role, type Side, type TextStyle, FILTERS, GRAPHICS, holdsWords } from "./model";
+import { type Book, type Crop, type Item, type Move, type Page, type Photo, type Role, type Side, type TextStyle, FILTERS, GRAPHICS, holdsWords, motionOf } from "./model";
 
 /** What is picked: an item's key, or one of the page's own parts. */
 export type Picked = { side: Side; id: string };
@@ -270,8 +270,10 @@ function Content({ item, photos, crops, editing, bookUrl }: { item: Item; photos
   );
 }
 
+const stagger = (n: number): CSSProperties => ({ ['--mo-n' as string]: Math.min(n, 8) });
+
 export function Items({ page, side, photos, crops, editing, bookUrl }: { page: Page; side: Side; photos: Map<string, Photo>; crops: Book["crops"]; editing?: ObjectEditing; bookUrl?: string }) {
-  return page.items?.map((item) => {
+  return page.items?.map((item, n) => {
     const box: CSSProperties = {
       left: item.x,
       top: item.y,
@@ -279,7 +281,9 @@ export function Items({ page, side, photos, crops, editing, bookUrl }: { page: P
       height: item.kind === "text" ? undefined : item.h,
       transform: item.turn ? `rotate(${item.turn}deg)` : undefined,
       opacity: item.opacity,
+      ...(motionOf(item.motion) ? stagger(n) : {}),
     };
+    const mo = motionOf(item.motion) ? ` mo mo-${item.motion}` : "";
 
     if (holdsWords(item)) {
       const word = item.kind === "mark";
@@ -291,7 +295,7 @@ export function Items({ page, side, photos, crops, editing, bookUrl }: { page: P
           side={side}
           id={item.key}
           value={item.text ?? ""}
-          className={word ? "item item-text mark-word" : "item item-text"}
+          className={(word ? "item item-text mark-word" : "item item-text") + mo}
           style={{ ...box, ...(word ? { borderColor: item.fill, background: item.back } : {}), ...lettering(item.style, word ? 14 : 12) }}
           editing={editing}
           locked={item.locked}
@@ -303,7 +307,7 @@ export function Items({ page, side, photos, crops, editing, bookUrl }: { page: P
       );
     }
 
-    const cls = `item item-${item.kind}${item.kind === "mark" ? ` mark-${item.name}` : ""}${item.kind === "photo" && item.name ? " framed" : ""}${item.edge ? ` edge-${item.edge}` : ""}${item.round ? ` round-${item.round}` : ""}${item.under ? " under" : ""}${item.flipX ? " flip-x" : ""}${item.flipY ? " flip-y" : ""}`;
+    const cls = `item item-${item.kind}${mo}${item.kind === "mark" ? ` mark-${item.name}` : ""}${item.kind === "photo" && item.name ? " framed" : ""}${item.edge ? ` edge-${item.edge}` : ""}${item.round ? ` round-${item.round}` : ""}${item.under ? " under" : ""}${item.flipX ? " flip-x" : ""}${item.flipY ? " flip-y" : ""}`;
     if (item.kind === "qr") Object.assign(box, qrStyle(item.fill, item.back));
     // An empty cover shape keeps its colour, and prints in it.
     if (item.kind === "photo" && !item.photo && item.back) box.background = item.back;

@@ -50,6 +50,8 @@ export type Page = {
   text?: TextStyle;
   /** Front cover only. Absent means the template's own. */
   coverStyle?: CoverStyle;
+  /** Artwork drawn behind the page, by the team's template. Only an address of ours. */
+  art?: string;
 };
 
 /** The parts a page has of its own, as opposed to items added to it. */
@@ -93,7 +95,20 @@ export type Item = {
   flipY?: boolean;
   /** Corners rounded as the layout drew them. */
   round?: "arch" | "oval" | "rounded";
+  /** How it arrives when the page is opened in the online copy. Printed pages ignore it. */
+  motion?: MotionId;
 };
+
+export const MOTIONS = [
+  { id: "fade", name: "Fade in" },
+  { id: "rise", name: "Rise" },
+  { id: "slide", name: "Slide in" },
+  { id: "zoom", name: "Zoom in" },
+  { id: "pop", name: "Pop" },
+  { id: "spin", name: "Spin in" },
+] as const;
+export type MotionId = (typeof MOTIONS)[number]["id"];
+export const motionOf = (id: unknown): MotionId | undefined => MOTIONS.find((m) => m.id === id)?.id;
 
 type Sticker = { key: string; name: string; x: number; y: number; size: number; turn: number };
 
@@ -135,6 +150,8 @@ export type Book = {
   kicker: string;
   spine: string;
   template: TemplateId;
+  /** The look of a template the team made, kept with the book so it is drawn the same wherever it goes. */
+  look?: Template;
   /** Lettering on the cover. Absent means the template's own. */
   font?: FontId;
   /** The cover asked for when the book was made; the order starts with it. */
@@ -269,7 +286,20 @@ export const COVER_STYLES: { id: CoverStyle; name: string }[] = [
   { id: "column", name: "Side by side" },
 ];
 
-type Template = {
+/** Artwork a team template adds: pictures behind the pages, and where the cover's photo and words sit. */
+export type TemplateArt = {
+  cover?: string;
+  pages?: string[];
+  /** Where the cover photo is, in page units (400 × 300). */
+  photo?: { x: number; y: number; w: number; h: number; round?: "arch" | "oval" | "rounded" };
+  /** How far the cover's title and date line are moved from where the cover shape puts them. */
+  title?: { x: number; y: number };
+  kicker?: { x: number; y: number };
+  /** Colour of the cover's title and date line. */
+  ink?: string;
+};
+
+export type Template = {
   name: string;
   categories: Category[];
   cover: string;
@@ -280,13 +310,14 @@ type Template = {
   font: FontId;
   coverPattern?: PatternId;
   pagePattern?: PatternId;
+  art?: TemplateArt;
 };
 
 const template = (name: string, categories: Category[], colours: [cover: string, arch: string, page: string], style: CoverStyle, font: FontId, rhythm: LayoutId[], extra: Partial<Template> = {}): Template => ({
   name, categories, cover: colours[0], arch: colours[1], page: colours[2], style, font, rhythm, ...extra,
 });
 
-export const TEMPLATES = {
+export const TEMPLATES: Record<string, Template> = {
   classic: template("Wedding classic", ["Wedding"], ["#FF7833", "#FFFFFF", "#FFFFFF"], "arch", "grotesk", ["heroLeft", "captioned", "pair", "full"]),
   ivory: template("Ivory vows", ["Wedding"], ["#FAF6EC", "#E9E4DA", "#FAF6EC"], "frame", "script", ["portrait", "captionedPair", "heroRight", "bleed"]),
   burgundy: template("Burgundy & gold", ["Wedding", "Traditional"], ["#7A1F2B", "#C99A2E", "#FAF6EC"], "arch", "cormorant", ["arched", "heroTop", "pair", "bleed"]),
@@ -335,9 +366,29 @@ export const TEMPLATES = {
   safari: template("Safari", ["Travel"], ["#5A3A28", "#F6D77A", "#FAF6EC"], "band", "amatic", ["panorama", "heroMiddle", "captioned", "centre5"], { coverPattern: "chevron" }),
   gallery: template("Gallery", ["Everyday"], ["#FFFFFF", "#111111", "#FFFFFF"], "window", "josefin", ["matted", "small", "mattedPair", "topHalf"]),
   family: template("Family album", ["Everyday"], ["#C8553D", "#FAF6EC", "#FAF6EC"], "oval", "lobster", ["tiles4", "captionedPolaroid", "grid6", "stackBleed"], { coverPattern: "plaid" }),
-} satisfies Record<string, Template>;
+};
 
-export type TemplateId = keyof typeof TEMPLATES;
+/** A built-in template's name, or the id of one the team made. */
+export type TemplateId = string;
+
+const team: Record<string, Template> = {};
+
+/** Tells the editing code which templates the team has made. Called as a page is drawn. */
+export function registerTemplates(list: Record<string, Template>) {
+  for (const key of Object.keys(team)) delete team[key];
+  Object.assign(team, list);
+}
+
+/** Adds one template without forgetting the others: for a template being made, not yet saved. */
+export const addTemplate = (id: string, t: Template) => void (team[id] = t);
+
+export const isBuiltIn = (id: string) => Object.hasOwn(TEMPLATES, id);
+
+/** The template with this name; a plain one if it is gone. */
+export const templateById = (id: string): Template => (isBuiltIn(id) ? TEMPLATES[id] : team[id]) ?? TEMPLATES.classic;
+
+/** The look a book is drawn with. A book made from a team template carries its own copy. */
+export const lookOf = (book: Pick<Book, "template" | "look">): Template => book.look ?? templateById(book.template);
 
 export const GRAPHICS: { id: GraphicId; name: string }[] = [
   { id: "arch", name: "Arch" },
@@ -587,21 +638,38 @@ const TEMPLATE_COLOURS = { patternColour: undefined, mountColour: undefined, cor
 
 /** A template changes colours, lettering and layouts; photos, words and stickers stay. */
 export function applyTemplate(book: Book, id: TemplateId): Book {
-  const t: Template = TEMPLATES[id];
+  const t: Template = templateById(id);
+  const art = t.art;
+  const hadBox = !!book.look?.art?.photo;
   let n = 0;
   return {
     ...book,
     template: id,
+    look: isBuiltIn(id) ? undefined : t,
     font: undefined,
     spreads: book.spreads.map((s, i) => ({
       ...s,
       pages: s.pages.map((p, side) => {
-        if (i === 0) return side === 1 ? { ...p, ...TEMPLATE_COLOURS, bg: t.cover, pattern: t.coverPattern, coverStyle: undefined, moves: undefined } : { ...p, ...TEMPLATE_COLOURS, bg: t.page, pattern: t.pagePattern, moves: undefined };
-        const rhythm = t.rhythm[n++ % t.rhythm.length];
+        if (i === 0 && side === 1) {
+          // The last template's own photo space goes back into the cover's layout.
+          const base = hadBox && p.layout === "blank" ? setLayout(p, "full") : p;
+          let page: Page = { ...base, ...TEMPLATE_COLOURS, bg: t.cover, pattern: t.coverPattern, coverStyle: undefined, moves: undefined, art: art?.cover, styles: book.look?.art?.ink ? undefined : base.styles };
+          if (art?.photo && page.layout !== "blank") {
+            const { round, ...box } = art.photo;
+            page = freePage(page, [box], { style: t.style, colour: t.arch });
+            page = { ...page, items: page.items?.map((item) => (item.fromLayout ? { ...item, round, edge: undefined, fill: undefined } : item)) };
+          }
+          if (art?.title || art?.kicker) page = { ...page, moves: { ...(art.title ? { title: { ...art.title, turn: 0 } } : {}), ...(art.kicker ? { kicker: { ...art.kicker, turn: 0 } } : {}) } };
+          if (art?.ink) page = { ...page, styles: { title: { colour: art.ink }, kicker: { colour: art.ink } } };
+          return page;
+        }
+        if (i === 0) return { ...p, ...TEMPLATE_COLOURS, bg: t.page, pattern: t.pagePattern, moves: undefined, art: undefined };
+        const k = n++;
+        const rhythm = t.rhythm[k % t.rhythm.length];
         // A blank page is the person’s own arrangement: a template only gives it its colours.
         const next = p.layout === "blank" ? p : setLayout(p, rhythm);
         // Only words the person typed carry over; a layout does not invent new ones.
-        return { ...next, ...TEMPLATE_COLOURS, caption: p.caption, bg: t.page, pattern: t.pagePattern, moves: undefined };
+        return { ...next, ...TEMPLATE_COLOURS, caption: p.caption, bg: t.page, pattern: t.pagePattern, moves: undefined, art: art?.pages?.length ? art.pages[k % art.pages.length] : undefined };
       }) as Spread["pages"],
     })),
   };

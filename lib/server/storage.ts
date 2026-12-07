@@ -1,7 +1,7 @@
 // Where the photo files themselves are kept: a private Cloudflare R2 bucket, or .data/uploads in development.
 import "server-only";
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -78,6 +78,17 @@ export async function putFile(ownerId: string, photoId: string, bytes: Uint8Arra
   const { client, url } = r2();
   const response = await client.fetch(url(key), { method: "PUT", headers: { "content-type": contentType }, body: bytes as Uint8Array<ArrayBuffer> });
   if (!response.ok) throw new Error(`R2 PUT failed: ${response.status}`);
+}
+
+/** A small file saved with `putFile`, or null if it isn't there. */
+export async function getFile(ownerId: string, photoId: string): Promise<Uint8Array | null> {
+  const key = keyOf(ownerId, photoId, "original");
+  if (!r2Config) return readFile(localPath(key)).then((b) => new Uint8Array(b), () => null);
+  const { client, url } = r2();
+  const response = await client.fetch(url(key), { method: "GET" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`R2 GET failed: ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 export async function removeFiles(ownerId: string, photoId: string) {

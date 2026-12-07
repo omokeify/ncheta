@@ -6,7 +6,7 @@ import { type CSSProperties, type Ref, useEffect, useRef, useState } from "react
 import { FONTS, FONT_GROUPS, type FontId, stickerSrc } from "./assets";
 import { ColourPicker, type Recolour, tint, usePalette } from "./colours";
 import { Icon, type IconName } from "./icons";
-import { POINTS_PER_UNIT, type TextStyle } from "./model";
+import { MOTIONS, POINTS_PER_UNIT, motionOf, type MotionId, type TextStyle } from "./model";
 
 const SIZES = [8, 10, 12, 14, 16, 18, 24, 30, 36, 48, 60, 72, 96, 120];
 const ALIGNS = [
@@ -27,6 +27,7 @@ export type ToolbarProps = {
   sticker?: { name: string; colours: Recolour | undefined; onColours: (colours: Recolour | undefined, merge?: string) => void };
   opacity?: { value: number; onChange: (value: number) => void };
   onReplace?: () => void;
+  motion?: { play: () => void; value: MotionId | undefined; onChange: (value: MotionId | undefined) => void };
   flip?: { x: boolean; y: boolean; onFlip: (axis: "x" | "y") => void };
   cutOut?: { busy: boolean; run: () => void };
   onForward?: () => void;
@@ -169,7 +170,7 @@ function StickerColours({ name, colours, onColours }: NonNullable<ToolbarProps["
   );
 }
 
-export function Toolbar({ ref, style, text, colours, sticker, opacity, onReplace, flip, cutOut, onForward, onBackward, onDuplicate, onReset, onDelete, onAlign, locked, onLock }: ToolbarProps) {
+export function Toolbar({ ref, style, text, colours, sticker, opacity, motion, onReplace, flip, cutOut, onForward, onBackward, onDuplicate, onReset, onDelete, onAlign, locked, onLock }: ToolbarProps) {
   const points = text ? Math.round(text.units * POINTS_PER_UNIT) : 0;
   const sizes = SIZES.includes(points) ? SIZES : [...SIZES, points].sort((a, b) => a - b);
   // A locked item offers only to be unlocked or copied.
@@ -240,6 +241,16 @@ export function Toolbar({ ref, style, text, colours, sticker, opacity, onReplace
           <input type="range" min={0} max={0.9} step={0.05} value={1 - opacity.value} onChange={(e) => opacity.onChange(1 - +e.target.value)} />
         </label>
       ) : null}
+      {motion ? (
+        <label className="ft-range">
+          Motion
+          <select value={motion.value ?? ""} onChange={(e) => motion.onChange(motionOf(e.target.value))} aria-label="Motion in the online copy">
+            <option value="">None</option>
+            {MOTIONS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+          {motion.value ? <button type="button" className="ft all" onClick={motion.play}>Play</button> : null}
+        </label>
+      ) : null}
       {onReplace ? (
         <button type="button" className="ft all" onClick={onReplace}>
           Replace
@@ -260,7 +271,7 @@ export function Toolbar({ ref, style, text, colours, sticker, opacity, onReplace
           {cutOut.busy ? "Removing…" : "Remove background"}
         </button>
       ) : null}
-      {text || colours?.length || sticker || opacity || onReplace || flip ? <span className="ft-line" /> : null}
+      {text || colours?.length || sticker || opacity || motion || onReplace || flip ? <span className="ft-line" /> : null}
       {onForward ? <Tool icon="forward" name="Bring forward" onClick={onForward} /> : null}
       {onBackward ? <Tool icon="backward" name="Send backward" onClick={onBackward} /> : null}
       {onDuplicate ? <Tool icon="duplicate" name="Duplicate" onClick={onDuplicate} /> : null}

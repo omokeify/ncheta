@@ -1,5 +1,5 @@
 // Each template drawn as the cover it makes, for choosing between them.
-import { type Category, type TemplateId, SAMPLE_PHOTOS, TEMPLATES, editPage, emptyBook, setSlot } from "./model";
+import { type Category, type TemplateId, SAMPLE_PHOTOS, autoFill, emptyBook, templateById } from "./model";
 
 export const SAMPLES = new Map(SAMPLE_PHOTOS.map((p) => [p.id, p]));
 
@@ -17,9 +17,16 @@ const EXAMPLE: Record<Category, [title: string, photo: string]> = {
   Faith: ["Thanksgiving", "headwrap"],
 };
 
-export const COVERS = Object.fromEntries(
-  (Object.keys(TEMPLATES) as TemplateId[]).map((id) => {
-    const [title, photo] = EXAMPLE[TEMPLATES[id].categories[0]];
-    return [id, editPage({ ...emptyBook(title, id), kicker: TEMPLATES[id].categories[0] }, 0, [1], (p) => setSlot(p, 0, photo))];
-  }),
-) as Record<TemplateId, ReturnType<typeof emptyBook>>;
+const made = new WeakMap<object, ReturnType<typeof emptyBook>>();
+
+/** The cover a template makes, drawn with stand-in photos. */
+export function coverOf(id: TemplateId) {
+  const t = templateById(id);
+  let book = made.get(t);
+  if (!book) {
+    const [title, photo] = EXAMPLE[t.categories[0]];
+    book = autoFill({ ...emptyBook(title, id), kicker: t.categories[0], photoIds: [photo] });
+    made.set(t, book);
+  }
+  return book;
+}

@@ -9,6 +9,19 @@ import { PAGE_H, PAGE_W, SinglePage } from "@/components/studio/PageView";
 import { isFront, type Book, type Photo, type Side } from "@/components/studio/model";
 import { parseBookCode } from "@/lib/shop";
 
+/** Marks the page once it scrolls into view, which is when its things start to move. */
+function Seen({ children, label }: { children: React.ReactNode; label: string }) {
+  const li = useRef<HTMLLIElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = li.current!;
+    const watch = new IntersectionObserver(([hit]) => hit.isIntersecting && (setSeen(true), watch.disconnect()), { threshold: 0.4 });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return <li ref={li} className={seen ? "seen" : undefined} aria-label={label}>{children}</li>;
+}
+
 /** Draws a page at its designed size and shrinks it to fit. */
 function Fit({ children }: { children: React.ReactNode }) {
   const box = useRef<HTMLSpanElement>(null);
@@ -27,7 +40,7 @@ function Fit({ children }: { children: React.ReactNode }) {
 }
 
 /** The pages of a saved book, front cover first and back cover last. */
-export function BookPages({ book, photos, layout, code }: { book: Book; photos: Photo[]; layout: "strip" | "stack"; code?: string }) {
+export function BookPages({ book, photos, layout, code, animate }: { book: Book; photos: Photo[]; layout: "strip" | "stack"; code?: string; animate?: boolean }) {
   const byId = new Map(photos.map((p) => [p.id, p]));
   // The printed QR code holds the full address, which only the browser knows here.
   const [origin, setOrigin] = useState("");
@@ -38,12 +51,11 @@ export function BookPages({ book, photos, layout, code }: { book: Book; photos: 
   const inside = all.filter((p) => p.index > 0);
   const back = all.filter((p) => p.index === 0 && !isFront(p.index, p.side));
   return (
-    <ol className={`book-pages ${layout}${code ? "" : " no-code"}`} aria-label="Pages">
-      {[...front, ...inside, ...back].map(({ index, side }, n) => (
-        <li key={n} aria-label={`Page ${n + 1}`}>
-          <Fit><SinglePage index={index} side={side} book={book} photos={byId} bookCode={code} bookUrl={url} /></Fit>
-        </li>
-      ))}
+    <ol className={`book-pages ${layout}${code ? "" : " no-code"}${animate ? " live" : ""}`} aria-label="Pages">
+      {[...front, ...inside, ...back].map(({ index, side }, n) => {
+        const page = <Fit><SinglePage index={index} side={side} book={book} photos={byId} bookCode={code} bookUrl={url} /></Fit>;
+        return animate ? <Seen key={n} label={`Page ${n + 1}`}>{page}</Seen> : <li key={n} aria-label={`Page ${n + 1}`}>{page}</li>;
+      })}
     </ol>
   );
 }

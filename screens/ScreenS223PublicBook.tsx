@@ -30,7 +30,7 @@ export default function ScreenS223PublicBook({ found }: { found: PublicBook | nu
             <h1 className="sr-only">{found.title}</h1>
             <p className="mono code">{found.code} · {found.pages} pages</p>
             {found.inside ? (
-              <BookPages book={found.inside.book} photos={found.inside.photos} layout="stack" code={found.code} />
+              <BookPages book={found.inside.book} photos={found.inside.photos} layout="stack" code={found.code} animate />
             ) : (
               <p className="private">This book is private. Only its owner can see the pages or reprint it.</p>
             )}

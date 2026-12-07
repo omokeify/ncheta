@@ -17,6 +17,7 @@ import { notify } from "@/lib/server/shop/notify";
 import { advance, anyOrder, clearRefund } from "@/lib/server/shop/orders";
 import { addNote } from "@/lib/server/shop/notes";
 import { hiddenTemplates, saveZones, savePrices, setTemplate, zones } from "@/lib/server/shop/settings";
+import { cleanTemplate, listTeamTemplates, removeTeamTemplate, saveTeamTemplate, switchTeamTemplate } from "@/lib/server/shop/templates";
 import { changeStaff, inviteStaff, recordLogin, requireStaffFor, staffFor } from "@/lib/server/shop/staff";
 
 export type AdminState = { error?: string; ok?: string; email?: string; devCode?: string };
@@ -140,12 +141,51 @@ export async function switchTemplate(_: AdminState, form: FormData) {
     const staff = await requireStaffFor("pricing");
     const id = text(form, "template", 40) as TemplateId;
     const on = form.get("on") === "yes";
+    if (id.startsWith("team-")) {
+      const made = await switchTeamTemplate(id, on);
+      await log(staff.name, `Turned template “${made.template.name}” ${on ? "on" : "off"}`, "/admin/templates");
+      return `${made.template.name} is ${on ? "on" : "off"}.`;
+    }
     if (!Object.hasOwn(TEMPLATES, id)) throw new UserError("That template doesn’t exist.", 404);
     const off = new Set(await hiddenTemplates());
-    if (!on && Object.keys(TEMPLATES).every((other) => other === id || off.has(other))) throw new UserError("Keep at least one template on.");
+    const madeOn = (await listTeamTemplates()).some((t) => t.on);
+    if (!on && !madeOn && Object.keys(TEMPLATES).every((other) => other === id || off.has(other))) throw new UserError("Keep at least one template on.");
     await setTemplate(id, TEMPLATES[id].name, on, staff.name);
     await log(staff.name, `Turned template “${TEMPLATES[id].name}” ${on ? "on" : "off"}`, "/admin/templates");
     return `${TEMPLATES[id].name} is ${on ? "on" : "off"}.`;
+  });
+}
+
+/** Saves a template made in the console. It stays off until the team switches it on. */
+export async function saveTemplate(_: AdminState, form: FormData): Promise<AdminState> {
+  try {
+    const staff = await requireStaffFor("pricing");
+    let input: unknown;
+    try {
+      input = JSON.parse(String(form.get("json") ?? ""));
+    } catch {
+      throw new UserError("That template couldn’t be read.");
+    }
+    const template = cleanTemplate(input);
+    const asked = text(form, "id", 20);
+    await saveTeamTemplate(asked || null, template, staff.name);
+    await log(staff.name, `${asked ? "Changed" : "Made"} template “${template.name}”`, "/admin/templates");
+    revalidatePath("/admin", "layout");
+  } catch (error) {
+    return problem(error);
+  }
+  redirect("/admin/templates");
+}
+
+export async function deleteTemplate(_: AdminState, form: FormData) {
+  return run(async () => {
+    const staff = await requireStaffFor("pricing");
+    const id = text(form, "template", 20);
+    const found = (await listTeamTemplates()).find((t) => t.id === id);
+    if (!found) throw new UserError("That template doesn’t exist.", 404);
+    await removeTeamTemplate(id);
+    await log(staff.name, `Deleted template “${found.template.name}”`, "/admin/templates");
+    return `${found.template.name} deleted. Books already made from it keep their look.`;
   });
 }
 

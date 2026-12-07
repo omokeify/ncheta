@@ -9,7 +9,8 @@ import { ElementsPanel } from "@/components/studio/ElementsPanel";
 import { Handles } from "@/components/studio/Handles";
 import { CheckDialog } from "@/components/studio/Overlays";
 import { Mini, PAGE_H, PAGE_W, SpreadView, spreadWidth, type Editing } from "@/components/studio/PageView";
-import { BackgroundsPanel, TemplatesPanel } from "@/components/studio/Panels";
+import { DownloadDialog } from "@/components/studio/Download";
+import { BackgroundsPanel, SizesPanel, TemplatesPanel, type Target } from "@/components/studio/Panels";
 import { Toolbar, type AlignTo } from "@/components/studio/Toolbar";
 import { alignBox, inkFor, pageParts, pickedColours, resizing, toggleGraphic } from "@/components/studio/actions";
 import { BookColours } from "@/components/studio/colours";
@@ -17,8 +18,8 @@ import { FOLD, SAFE, checkBook } from "@/components/studio/checks";
 import type { Element } from "@/components/studio/elements";
 import { useCanvas } from "@/components/studio/useCanvas";
 import { type Account, useAccountPhotos, useBook } from "@/components/studio/store";
-import {
-  NO_CROP, TEMPLATES, applyTemplate, autoFill, bookColours, editPage, holdsWords, isFront, pageCount, setLayout, spreadLabel, usage, isDark,
+import { lookOf, templateById,
+  NO_CROP, applyTemplate, autoFill, bookColours, editPage, holdsWords, isFront, pageCount, setBoard, setLayout, spreadLabel, usage, isDark,
   type Book, type Crop, type Page, type Photo, type Side,
 } from "@/components/studio/model";
 import { MAX_PAGES, MIN_PAGES, addPages, allPlaces, copyPages, editItem, movePages, photoAt, putPhoto, samePlace, swapPhotos, type Place } from "./book";
@@ -32,7 +33,7 @@ import { blurryPhotos } from "@/lib/print";
 export type SheetName = "photos" | "layout" | "text" | "background" | "preview";
 
 type Open =
-  | { name: SheetName | "templates" | "elements" | "check" | "order-check"; /** Elements only: swap the picked one. */ replace?: boolean }
+  | { name: SheetName | "templates" | "elements" | "check" | "order-check" | "sizes" | "download"; /** Elements only: swap the picked one. */ replace?: boolean }
   | { name: "photo" | "pick"; at: Place }
   | { name: "words"; id: string }
   | null;
@@ -47,6 +48,10 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
   /** The photo being moved, until a space is tapped for it. */
   const [moving, setMoving] = useState<Place | null>(null);
   const [allPages, setAllPages] = useState(false);
+  const [sizeTarget, setSizeTarget] = useState<Target>("right");
+  const [cutting, setCutting] = useState(false);
+  const [note, setNote] = useState("");
+  const [playing, setPlaying] = useState(false);
   /** One page filling the width, to work on small things; null shows the pair. */
   const [zoomed, setZoomed] = useState<Side | null>(null);
   const [guides, setGuides] = useState(false);
@@ -283,6 +288,48 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
     );
   }
 
+  /* ---------- Sizes, cut-outs, motion, download ---------- */
+
+  const sizeSides = (t: Target): Side[] => (cover ? [0] : t === "both" ? [0, 1] : [t === "left" ? 0 : 1]);
+
+  const play = () => {
+    setPlaying(false);
+    requestAnimationFrame(() => requestAnimationFrame(() => setPlaying(true)));
+    setTimeout(() => setPlaying(false), 4000);
+  };
+
+  /** Adds a copy of the picked box's photo with its background removed, and puts it in the box. */
+  async function cutOut(s: Side, key: string, id: string) {
+    const source = full.get(id);
+    if (!source) return;
+    setCutting(true);
+    setNote("Removing the background. The first time takes longer.");
+    try {
+      const { removeBackground } = await import("@/components/studio/cutout");
+      const blob = await removeBackground(source.src);
+      const file = new File([blob], `${source.name.replace(/\.\w+$/, "")} cut out.png`, { type: "image/png" });
+      const { ids } = await mine.add([file]);
+      const made = ids[0];
+      if (!made) throw new Error("not added");
+      commit("Removed a background", (b) => {
+        const next = editPage(b, index, [s], (p) => ({ ...p, items: p.items?.map((i) => (i.key === key ? { ...i, photo: made } : i)) }));
+        const withCrop = next.crops?.[id] ? { ...next, crops: { ...next.crops, [made]: next.crops[id] } } : next;
+        return withCrop.photoIds.includes(made) ? withCrop : { ...withCrop, photoIds: [made, ...withCrop.photoIds] };
+      });
+      setNote("");
+    } catch (error) {
+      console.error("[ncheta] background removal:", error);
+      setNote("The background couldn’t be removed. Check your connection and try again.");
+    } finally {
+      setCutting(false);
+    }
+  }
+
+  // The shop and the download read the saved book, so everything is saved first.
+  async function saved() {
+    return (await flush()) ? account.bookId : null;
+  }
+
   /* ---------- Ordering ---------- */
 
   // The shop reads the saved book, so everything is saved before going there.
@@ -313,7 +360,7 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
 
   return (
     <BookColours.Provider value={colours}>
-    <div className="ph ph-designer" data-live>
+    <div className={`ph ph-designer${playing ? " live playing" : ""}`} data-live>
       <header className="ph-head">
         <Link className="back" href="/books" aria-label="Back to my books">
           <Svg name="back" />
@@ -345,6 +392,11 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
         <p className="ph-banner move" role="status">
           <span>Tap the space to move the photo to. Swipe for other pages.</span>
           <button type="button" onClick={() => setMoving(null)}>Cancel</button>
+        </p>
+      ) : note ? (
+        <p className="ph-banner" role="status">
+          <span>{note}</span>
+          {cutting ? null : <button type="button" onClick={() => setNote("")}>OK</button>}
         </p>
       ) : blurry.length ? (
         <p className="ph-banner">
@@ -481,7 +533,18 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
               (change, merge) => canvas.changeItem(picked.side, item!.key, change, merge, "Changed a colour"),
             )}
             sticker={item?.kind === "sticker" ? { name: item.name!, colours: item.colours, onColours: (next, merge) => canvas.changeItem(picked.side, item.key, { colours: next }, merge && `${merge}-sticker`, "Changed a colour") } : undefined}
-            opacity={item && item.kind !== "text" && item.kind !== "photo" && item.kind !== "qr" ? { value: item.opacity ?? 1, onChange: (opacity) => canvas.changeItem(picked.side, item.key, { opacity }, "opacity") } : undefined}
+            flip={
+              item && ["photo", "shape", "line", "sticker"].includes(item.kind)
+                ? {
+                    x: !!item.flipX,
+                    y: !!item.flipY,
+                    onFlip: (axis) => canvas.changeItem(picked.side, item.key, axis === "x" ? { flipX: !item.flipX || undefined } : { flipY: !item.flipY || undefined }, undefined, "Flipped"),
+                  }
+                : undefined
+            }
+            cutOut={item?.kind === "photo" && item.photo && full.has(item.photo) ? { busy: cutting, run: () => cutOut(picked.side, item.key, item.photo!) } : undefined}
+            motion={item ? { play, value: item.motion, onChange: (motion) => canvas.changeItem(picked.side, item.key, { motion }, undefined, motion ? "Motion set" : "Motion removed") } : undefined}
+            opacity={item && item.kind !== "qr" ? { value: item.opacity ?? 1, onChange: (opacity) => canvas.changeItem(picked.side, item.key, { opacity }, "opacity") } : undefined}
             onReplace={item && item.kind !== "text" ? () => (setSide(picked.side), setOpen({ name: "elements", replace: true })) : undefined}
             onForward={item ? () => canvas.layer(1) : undefined}
             onBackward={item ? () => canvas.layer(-1) : undefined}
@@ -501,6 +564,7 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
               ["templates", "Templates"],
               ["elements", "Elements"],
               ["layout", "Layout"],
+              ["sizes", "Sizes"],
               ["text", "Text"],
               ["background", "Background"],
             ] as const
@@ -566,7 +630,7 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
       {open?.name === "text" ? (
         <TextSheet
           fields={textFields()}
-          font={cover ? (book.font ?? TEMPLATES[book.template].font) : undefined}
+          font={cover ? (book.font ?? lookOf(book).font) : undefined}
           onFont={cover ? (font) => commit("Changed the lettering", (b) => ({ ...b, font })) : undefined}
           pages={sideChips}
           onAddBox={addTextBox}
@@ -580,8 +644,8 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
           <div className="studio ph-panel">
             <TemplatesPanel
               current={book.template}
-              coverStyle={book.spreads[0].pages[1].coverStyle ?? TEMPLATES[book.template].style}
-              onApply={(id) => id !== book.template && commit(`Template: ${TEMPLATES[id].name}`, (b) => applyTemplate(b, id))}
+              coverStyle={book.spreads[0].pages[1].coverStyle ?? lookOf(book).style}
+              onApply={(id) => id !== book.template && commit(`Template: ${templateById(id).name}`, (b) => applyTemplate(b, id))}
               onCoverStyle={(coverStyle) => (commit("Changed cover shape", (b) => editPage(b, 0, [1], (p) => ({ ...p, coverStyle }))), go(0))}
               onNewBook={async () => (await flush()) && router.push("/create")}
             />
@@ -596,7 +660,7 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
             <ElementsPanel
               touch
               page={spread.pages[side]}
-              occasion={TEMPLATES[book.template].categories[0]}
+              occasion={lookOf(book).categories[0]}
               onAdd={(element) => addElement(element, open.replace)}
               onGraphic={(id) => commit("Changed graphics", (b) => editPage(b, index, [side], (p) => toggleGraphic(p, id)))}
               onGrids={() => setOpen({ name: "layout" })}
@@ -605,6 +669,26 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
           </div>
         </Sheet>
       ) : null}
+
+      {open?.name === "sizes" ? (
+        <Sheet title="Sizes" onClose={close}>
+          <div className="studio ph-panel">
+            <SizesPanel
+              spread={index}
+              target={cover ? "left" : sizeTarget}
+              onTarget={(t) => (setSizeTarget(t), t !== "both" && setSide(t === "left" ? 0 : 1))}
+              current={spread.pages[cover ? 0 : sizeTarget === "left" ? 0 : sizeTarget === "right" ? 1 : side].board}
+              onApply={(board) => {
+                canvas.clear();
+                commit("Changed page size", (b) => editPage(b, index, sizeSides(sizeTarget), (p) => setBoard(p, board)));
+                close();
+              }}
+            />
+          </div>
+        </Sheet>
+      ) : null}
+
+      {open?.name === "download" ? <DownloadDialog ready={saved} onClose={close} /> : null}
 
       {open?.name === "background" ? (
         <Sheet title="Background" onClose={close}>
@@ -632,7 +716,7 @@ export function Designer({ account, first }: { account: Account; first?: SheetNa
       ) : null}
 
       {open?.name === "preview" ? (
-        <Preview book={book} photos={full} low={blurry.length} checking={checking} empty={empty} busy={ordering.busy} error={ordering.error} onOrder={() => (checkBook(book, full).length ? setOpen({ name: "order-check" }) : order())} onClose={close} />
+        <Preview book={book} photos={full} low={blurry.length} checking={checking} empty={empty} busy={ordering.busy} error={ordering.error} onDownload={() => setOpen({ name: "download" })} onOrder={() => (checkBook(book, full).length ? setOpen({ name: "order-check" }) : order())} onClose={close} />
       ) : null}
     </div>
     </BookColours.Provider>

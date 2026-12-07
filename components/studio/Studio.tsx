@@ -17,9 +17,8 @@ import { type Element, elementsByIds } from "./elements";
 import { ELEMENT_DRAG, ElementsPanel } from "./ElementsPanel";
 import { Handles } from "./Handles";
 import { Icon, type IconName } from "./icons";
-import {
-  type Crop, type FilterId, type GraphicId, type Item, type ItemKind, type Page, type Photo, type Side, FILTERS, MAX_SPREADS, MIN_SPREADS, NO_CROP, SAMPLE_PHOTOS, TEMPLATES,
-  type Spread, LAYOUTS, applyTemplate, autoFill, blankBook, blankPage, bookColours, editPage, freePage, isDark, isFront, keepLocked, newId, newItem, pageCount, setLayout, setSlot, setBoard, slotsOn, spreadLabel, warnings,
+import { lookOf, templateById,
+  type Crop, type FilterId, type GraphicId, type Item, type ItemKind, type Page, type Photo, type Side, FILTERS, MAX_SPREADS, MIN_SPREADS, NO_CROP, SAMPLE_PHOTOS, type Spread, LAYOUTS, applyTemplate, autoFill, blankBook, blankPage, bookColours, editPage, freePage, isDark, isFront, keepLocked, newId, newItem, pageCount, setLayout, setSlot, setBoard, slotsOn, spreadLabel, warnings,
 } from "./model";
 import { CheckDialog, NewBookDialog, PhoneDialog, Preview } from "./Overlays";
 import { Mini, PAGE_H, PAGE_W, SPINE_W, SpreadView, spreadWidth, type Editing, type SlotRef } from "./PageView";
@@ -266,7 +265,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
       return { x: round((r.left + r.width / 2 - area.left) / k - w / 2), y: round((r.top + r.height / 2 - area.top) / k - h / 2), w, h };
     });
     const page = spread.pages[side];
-    const template = TEMPLATES[book.template];
+    const template = lookOf(book);
     const next = freePage(page, boxes, isFront(index, side) ? { style: page.coverStyle ?? template.style, colour: template.arch } : undefined);
     // The space pressed is gone before the click arrives, which would then land on the page and let go.
     freeing.current = true;
@@ -409,7 +408,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
 
   function addPages(after = index) {
     if (book.spreads.length >= MAX_SPREADS) return say("A book holds up to 80 pages.");
-    const bg = TEMPLATES[book.template].page;
+    const bg = lookOf(book).page;
     commit("Added 2 pages", (b) => {
       const spreads = [...b.spreads];
       spreads.splice(after + 1, 0, { id: newId(), pages: [blankPage("blank", bg), blankPage("blank", bg)] });
@@ -603,6 +602,13 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
     filmstrip.current?.children[index]?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [index, ready]);
 
+  const [playing, setPlaying] = useState(false);
+  const play = () => {
+    setPlaying(false);
+    requestAnimationFrame(() => requestAnimationFrame(() => setPlaying(true)));
+    setTimeout(() => setPlaying(false), 4000);
+  };
+
   if (!ready) return <p className="studio-loading">Opening your book…</p>;
 
   const choose = (side: Side, s: number | null) => {
@@ -744,7 +750,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
 
   return (
     <BookColours.Provider value={used}>
-    <div className="studio" onDragOver={(e) => e.preventDefault()} onDrop={(e: DragEvent) => e.preventDefault()} onLoadCapture={(e) => measure(e.target)}>
+    <div className={`studio${playing ? " live playing" : ""}`} onDragOver={(e) => e.preventDefault()} onDrop={(e: DragEvent) => e.preventDefault()} onLoadCapture={(e) => measure(e.target)}>
       <header className="tb">
         <Link href="/books" className="back" aria-label="Back to my books">
           <Icon name="back" size={22} />
@@ -836,8 +842,8 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
             {tool === "templates" ? (
               <TemplatesPanel
                 current={book.template}
-                coverStyle={book.spreads[0].pages[1].coverStyle ?? TEMPLATES[book.template].style}
-                onApply={(id) => id !== book.template && commit(`Template: ${TEMPLATES[id].name}`, (b) => applyTemplate(b, id))}
+                coverStyle={book.spreads[0].pages[1].coverStyle ?? lookOf(book).style}
+                onApply={(id) => id !== book.template && commit(`Template: ${templateById(id).name}`, (b) => applyTemplate(b, id))}
                 onCoverStyle={(coverStyle) => {
                   commit("Changed cover shape", (b) => editPage(b, 0, [1], (p) => ({ ...p, coverStyle })));
                   open(0);
@@ -890,7 +896,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
             {tool === "elements" ? (
               <ElementsPanel
                 page={spread.pages[selection.side]}
-                occasion={TEMPLATES[book.template].categories[0]}
+                occasion={lookOf(book).categories[0]}
                 onAdd={addElement}
                 onGraphic={graphic}
                 onGrids={() => chooseTool("layouts")}
@@ -980,6 +986,7 @@ export function Studio({ account, canLogIn }: { account: Account | null; canLogI
                   cutOut={photoBox?.photo && photos.has(photoBox.photo) ? { busy: cutting, run: () => cutOut(canvas.picked!.side, photoBox.key, photoBox.photo!) } : undefined}
                   // A code must stay solid to scan.
                   opacity={item && item.kind !== "qr" ? { value: item.opacity ?? 1, onChange: (opacity) => canvas.changeItem(canvas.picked!.side, item.key, { opacity }, "opacity") } : undefined}
+                  motion={item ? { play, value: item.motion, onChange: (motion) => canvas.changeItem(canvas.picked!.side, item.key, { motion }, undefined, motion ? "Motion set" : "Motion removed") } : undefined}
                   onReplace={
                     item && item.kind !== "text"
                       ? () => {

@@ -1,7 +1,6 @@
 // What the phone designer does to a book, on top of the Studio's own model.
-import {
-  type Book, type Item, type LayoutId, type Side, type Spread, type TemplateId, LAYOUTS, TEMPLATES,
-  applyTemplate, autoFill, blankPage, editPage, emptyBook, isFront, newId, setLayout, setSlot, slotCount, slotsOn,
+import { lookOf, templateById,
+  type Book, type Item, type LayoutId, type Side, type Spread, type TemplateId, LAYOUTS, applyTemplate, autoFill, blankPage, editPage, emptyBook, isFront, newId, setLayout, setSlot, slotCount, slotsOn,
 } from "@/components/studio/model";
 
 export const MIN_PAGES = 20;
@@ -38,7 +37,7 @@ export function newBook({ title, template, pages, photoIds, binding }: { title: 
                 const quota = Math.min(6, Math.ceil(left / rest--));
                 left -= quota;
                 if (!quota || slotCount(p) === quota) return p;
-                return setLayout(p, TEMPLATES[template].rhythm.find((id) => LAYOUTS[id].cells.length === quota) ?? USUAL[quota]);
+                return setLayout(p, templateById(template).rhythm.find((id) => LAYOUTS[id].cells.length === quota) ?? USUAL[quota]);
               }) as Spread["pages"],
             },
       ),
@@ -89,7 +88,7 @@ export const allPlaces = (book: Book) => book.spreads.flatMap((_, i) => places(b
 /* ---------- Pages ---------- */
 
 export function addPages(book: Book, after: number): Book {
-  const bg = TEMPLATES[book.template].page;
+  const bg = lookOf(book).page;
   const spreads = [...book.spreads];
   spreads.splice(after + 1, 0, { id: newId(), pages: [blankPage("pair", bg), blankPage("full", bg)] });
   return { ...book, spreads };

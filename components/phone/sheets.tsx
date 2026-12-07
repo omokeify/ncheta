@@ -297,6 +297,9 @@ export function LayoutSheet({
       {sides.length > 1 ? <Chips label="Which page" options={sides.map(([s, name]) => [String(s), name])} value={String(side)} onPick={(s) => onSide(Number(s) as 0 | 1)} /> : null}
       {page ? (
         <>
+          <button type="button" className="cta2" aria-pressed={page.layout === "blank"} onClick={() => onLayout("blank")}>
+            Blank page, no photo spaces
+          </button>
           <Chips label="Photos on the page" options={GROUPS.map((g) => [g, g === "Text" ? "With words" : g])} value={group} onPick={setGroup} />
           <div className="ph-layouts">
             {(Object.keys(LAYOUTS) as LayoutId[])
